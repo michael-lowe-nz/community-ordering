@@ -3,6 +3,7 @@
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MenuBuilderController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\PreviewLoginController;
 use App\Livewire\OrderShow;
 use App\Livewire\RestaurantView;
 use Illuminate\Support\Facades\Route;
@@ -28,6 +29,12 @@ Route::middleware('auth')->group(function () {
         Route::put('/orders/{order}/build', [MenuBuilderController::class, 'sync'])->name('orders.build.sync');
         Route::delete('/orders/{order}', [OrderController::class, 'discard'])->name('orders.discard');
     });
+});
+
+// Emailed sign-in links, only on preview environments (see config('auth.preview_login')).
+Route::middleware('guest')->group(function () {
+    Route::post('/preview-login', [PreviewLoginController::class, 'send'])->middleware('throttle:3,10')->name('preview-login.send');
+    Route::get('/preview-login/{token}', [PreviewLoginController::class, 'consume'])->middleware(['signed', 'throttle:10,1'])->name('preview-login.consume');
 });
 
 Route::get('/health-check', function () {

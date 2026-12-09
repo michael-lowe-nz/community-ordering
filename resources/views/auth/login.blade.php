@@ -64,6 +64,20 @@
                     </div>
                 </form>
 
+                @if (\App\Http\Controllers\PreviewLoginController::isEnabled())
+                    <form method="POST" action="{{ route('preview-login.send') }}" class="mt-6 pt-6 border-t border-slate-200">
+                        @csrf
+
+                        <x-label for="preview-email" value="{{ __('Preview environment: sign in by email') }}" class="text-slate-700 font-medium" />
+                        <div class="flex gap-2 mt-1">
+                            <x-input id="preview-email" class="block w-full border-slate-300 focus:border-zinc-400 focus:ring-harbour-400 rounded-md shadow-sm" type="email" name="email" required autocomplete="email" />
+                            <button type="submit" class="shrink-0 inline-flex items-center px-4 py-2 bg-white border border-slate-300 rounded-md font-semibold text-xs text-slate-700 uppercase tracking-widest hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-harbour-400 focus:ring-offset-2 transition ease-in-out duration-150">
+                                {{ __('Email me a link') }}
+                            </button>
+                        </div>
+                    </form>
+                @endif
+
                 <div class="mt-6 text-center">
                     <p class="text-sm text-slate-600">
                         Don't have an account?

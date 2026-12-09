@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\User;
+
 return [
 
     /*
@@ -63,7 +65,7 @@ return [
     'providers' => [
         'users' => [
             'driver' => 'eloquent',
-            'model' => env('AUTH_MODEL', App\Models\User::class),
+            'model' => env('AUTH_MODEL', User::class),
         ],
 
         // 'users' => [
@@ -112,5 +114,24 @@ return [
     */
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Preview Sign-in Links
+    |--------------------------------------------------------------------------
+    |
+    | Pull request previews on Laravel Cloud start with an empty database, so
+    | the addresses listed here can ask for an emailed, single-use sign-in link
+    | instead of a password. It is on in any Laravel Cloud environment other
+    | than "main" (production), and off locally and in production unless
+    | PREVIEW_LOGIN_ENABLED says otherwise.
+    |
+    */
+
+    'preview_login' => [
+        'enabled' => (bool) env('PREVIEW_LOGIN_ENABLED', ! in_array(env('LARAVEL_CLOUD_ENV_NAME'), [null, '', 'main'], true)),
+        'emails' => ['lowe.michael.nz@gmail.com'],
+        'expire' => 15,
+    ],
 
 ];
