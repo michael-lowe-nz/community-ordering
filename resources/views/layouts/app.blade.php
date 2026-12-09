@@ -18,10 +18,10 @@
         <!-- Styles -->
         @livewireStyles
     </head>
-    <body class="font-sans antialiased">
+    <body class="font-sans antialiased bg-harbour-50">
         <x-banner />
 
-        <div class="min-h-screen bg-slate-100">
+        <div class="min-h-screen bg-harbour-50">
             <x-navigation />
 
             <!-- Page Heading -->

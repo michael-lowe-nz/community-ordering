@@ -60,14 +60,14 @@
     <div class="flex flex-wrap gap-3">
         @auth
             @if ($this->canEdit)
-                <a href="{{ route('orders.build', $order) }}" class="inline-flex flex-1 items-center justify-center rounded-lg bg-zinc-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-zinc-700 focus:outline-none focus:ring-2 focus:ring-zinc-400 focus:ring-offset-2">Edit order</a>
+                <a href="{{ route('orders.build', $order) }}" class="inline-flex flex-1 items-center justify-center rounded-lg bg-harbour-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-harbour-700 focus:outline-none focus:ring-2 focus:ring-harbour-400 focus:ring-offset-2">Edit order</a>
             @endif
             <form method="POST" action="{{ route('orders.duplicate', $order) }}" class="flex flex-1" @if ($reuse) x-data x-init="$el.submit()" @endif>
                 @csrf
-                <button type="submit" class="{{ $this->canEdit ? 'border border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-50' : 'bg-zinc-900 text-white hover:bg-zinc-700' }} inline-flex w-full cursor-pointer items-center justify-center rounded-lg px-4 py-3 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-zinc-400 focus:ring-offset-2">Reuse this order</button>
+                <button type="submit" class="{{ $this->canEdit ? 'border border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-50' : 'bg-harbour-600 text-white hover:bg-harbour-700' }} inline-flex w-full cursor-pointer items-center justify-center rounded-lg px-4 py-3 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-harbour-400 focus:ring-offset-2">Reuse this order</button>
             </form>
         @else
-            <a href="{{ route('orders.reuse', $order) }}" class="inline-flex flex-1 items-center justify-center rounded-lg bg-zinc-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-zinc-700">Log in to reuse this order</a>
+            <a href="{{ route('orders.reuse', $order) }}" class="inline-flex flex-1 items-center justify-center rounded-lg bg-harbour-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-harbour-700">Log in to reuse this order</a>
         @endauth
     </div>
 </div>

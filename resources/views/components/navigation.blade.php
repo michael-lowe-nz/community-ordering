@@ -7,7 +7,7 @@
                 <div class="shrink-0 flex items-center">
                     <a href="{{ url('/') }}" class="transition hover:opacity-75">
                         <div class="flex items-center">
-                            <div class="flex items-center justify-center w-8 h-8 border border-dashed border-zinc-400 rounded-full mr-2">
+                            <div class="flex items-center justify-center w-8 h-8 border border-dashed border-harbour-500 rounded-full mr-2">
                             </div>
                             <span class="text-xl font-bold text-slate-900">{{ config('app.name') }}.</span>
                         </div>
@@ -16,7 +16,7 @@
 
                 <!-- Navigation Links -->
                 <div class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
-                    <a href="{{ url('/') }}" class="inline-flex items-center px-1 pt-1 border-b-2 {{ request()->is('/') ? 'border-zinc-400 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300' }} text-sm font-medium leading-5 focus:outline-none focus:text-slate-700 focus:border-slate-300 transition duration-150 ease-in-out">
+                    <a href="{{ url('/') }}" class="inline-flex items-center px-1 pt-1 border-b-2 {{ request()->is('/') ? 'border-harbour-600 text-harbour-700' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300' }} text-sm font-medium leading-5 focus:outline-none focus:text-slate-700 focus:border-slate-300 transition duration-150 ease-in-out">
                         {{ __('Home') }}
                     </a>
                     @auth
@@ -138,7 +138,7 @@
                         <a href="{{ route('login') }}" class="cursor-pointer px-3 py-2 rounded-md text-sm font-medium text-slate-500 transition hover:text-slate-900">
                             {{ __('Log in') }}
                         </a>
-                        <a href="{{ route('register') }}" class="cursor-pointer rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-zinc-700">
+                        <a href="{{ route('register') }}" class="cursor-pointer rounded-md bg-harbour-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-harbour-700">
                             {{ __('Sign up') }}
                         </a>
                     </div>
@@ -160,7 +160,7 @@
     <!-- Responsive Navigation Menu -->
     <div :class="{'block': open, 'hidden': ! open}" class="hidden sm:hidden">
         <div class="pt-2 pb-3 space-y-1">
-            <a href="{{ url('/') }}" class="block pl-3 pr-4 py-2 border-l-4 {{ request()->is('/') ? 'border-zinc-400 text-zinc-700 bg-zinc-100' : 'border-transparent text-slate-600 hover:text-slate-800 hover:bg-slate-50 hover:border-slate-300' }} text-base font-medium focus:outline-none focus:text-slate-800 focus:bg-slate-50 focus:border-slate-300 transition duration-150 ease-in-out">
+            <a href="{{ url('/') }}" class="block pl-3 pr-4 py-2 border-l-4 {{ request()->is('/') ? 'border-harbour-500 text-harbour-700 bg-harbour-50' : 'border-transparent text-slate-600 hover:text-slate-800 hover:bg-slate-50 hover:border-slate-300' }} text-base font-medium focus:outline-none focus:text-slate-800 focus:bg-slate-50 focus:border-slate-300 transition duration-150 ease-in-out">
                 {{ __('Home') }}
             </a>
             @auth

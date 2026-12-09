@@ -20,7 +20,7 @@
                     x-data="{ open: @js($start), people: {{ $lastOrder?->participant_count ?: 4 }} }"
                     x-on:keydown.escape.window="open = false"
                 >
-                    <button type="button" x-on:click="open = true" class="w-full cursor-pointer rounded-xl bg-zinc-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-zinc-700 focus:outline-none focus:ring-2 focus:ring-zinc-400 focus:ring-offset-2 sm:w-auto">Start an order</button>
+                    <button type="button" x-on:click="open = true" class="w-full cursor-pointer rounded-xl bg-harbour-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-harbour-700 focus:outline-none focus:ring-2 focus:ring-harbour-400 focus:ring-offset-2 sm:w-auto">Start an order</button>
 
                     {{-- Start sheet: pick a head count, then start blank or from your last order here. --}}
                     <div x-show="open" x-cloak class="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-labelledby="start-sheet-title">
@@ -72,7 +72,7 @@
                     </div>
                 </div>
             @else
-                <a href="{{ route('restaurants.start', $restaurant) }}" class="inline-flex w-full items-center justify-center rounded-xl bg-zinc-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-zinc-700 sm:w-auto">Log in to start an order</a>
+                <a href="{{ route('restaurants.start', $restaurant) }}" class="inline-flex w-full items-center justify-center rounded-xl bg-harbour-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-harbour-700 sm:w-auto">Log in to start an order</a>
             @endauth
         </div>
     </header>
@@ -91,10 +91,10 @@
                     @auth
                         <form method="POST" action="{{ route('orders.duplicate', $order) }}" class="flex justify-end">
                             @csrf
-                            <button type="submit" class="cursor-pointer rounded-md px-2 py-1 text-sm font-semibold text-zinc-900 underline-offset-4 hover:underline">Reuse &rarr;</button>
+                            <button type="submit" class="cursor-pointer rounded-md px-2 py-1 text-sm font-semibold text-harbour-700 underline-offset-4 hover:underline">Reuse &rarr;</button>
                         </form>
                     @else
-                        <a href="{{ route('orders.reuse', $order) }}" class="self-end rounded-md px-2 py-1 text-sm font-semibold text-zinc-900 underline-offset-4 hover:underline">Reuse &rarr;</a>
+                        <a href="{{ route('orders.reuse', $order) }}" class="self-end rounded-md px-2 py-1 text-sm font-semibold text-harbour-700 underline-offset-4 hover:underline">Reuse &rarr;</a>
                     @endauth
                 </div>
             @endforeach

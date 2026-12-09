@@ -13,10 +13,10 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
         @livewireStyles
     </head>
-    <body class="font-sans antialiased bg-zinc-50 text-zinc-900">
+    <body class="font-sans antialiased bg-harbour-50 text-zinc-900">
         <x-banner />
 
-        <div class="min-h-screen bg-zinc-50">
+        <div class="min-h-screen bg-harbour-50">
             <x-navigation />
 
             @php
@@ -77,12 +77,12 @@
 
                         @if ($yourOrders->isNotEmpty())
                             <section id="your-orders" class="mt-8" aria-labelledby="your-orders-heading">
-                                <h2 id="your-orders-heading" class="mb-3 text-xs font-bold uppercase tracking-widest text-zinc-500">Your orders</h2>
+                                <h2 id="your-orders-heading" class="mb-3 text-xs font-bold uppercase tracking-widest text-harbour-700">Your orders</h2>
                                 <div class="space-y-3">
                                     @foreach ($yourOrders as $yourOrder)
                                         <a
                                             href="{{ $yourOrder->items_count > 0 ? route('orders.show', $yourOrder) : route('orders.build', $yourOrder) }}"
-                                            class="flex items-center justify-between gap-3 rounded-2xl border border-zinc-200 bg-white px-3 py-3 transition hover:border-zinc-300 hover:bg-zinc-50"
+                                            class="flex items-center justify-between gap-3 rounded-2xl border border-zinc-200 bg-white px-3 py-3 transition hover:border-harbour-300 hover:bg-harbour-50"
                                         >
                                             <div class="min-w-0">
                                                 <div class="truncate text-base font-medium text-zinc-900">{{ $yourOrder->title }}</div>
@@ -101,12 +101,12 @@
                             <template x-for="restaurant in filteredRestaurants()" :key="restaurant.id">
                                 <a
                                     :href="`{{ route('restaurants.view', ['restaurant' => ':id']) }}`.replace(':id', restaurant.id)"
-                                    class="group block rounded-2xl border border-zinc-200 bg-white px-3 py-3 shadow-sm transition hover:border-zinc-300 hover:bg-zinc-50"
+                                    class="group block rounded-2xl border border-zinc-200 bg-white px-3 py-3 shadow-sm transition hover:border-harbour-300 hover:bg-harbour-50"
                                 >
                                     <div class="flex items-center justify-between gap-3">
                                         <div class="flex min-w-0 items-center gap-3">
                                             <div
-                                                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-zinc-300 bg-zinc-100 text-sm font-semibold text-zinc-600"
+                                                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-harbour-200 bg-harbour-100 text-sm font-semibold text-harbour-700"
                                                 x-text="restaurant.avatar_letter"
                                             ></div>
 
@@ -117,8 +117,8 @@
                                         </div>
 
                                         <div class="flex items-center gap-3">
-                                            <span class="inline-flex items-center rounded-full bg-zinc-100 px-2.5 py-1 text-[11px] font-medium text-zinc-600" x-text="`${restaurant.orders_count} orders`"></span>
-                                            <svg class="h-4 w-4 text-zinc-400 transition group-hover:text-zinc-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <span class="inline-flex items-center rounded-full bg-harbour-50 px-2.5 py-1 text-[11px] font-medium text-harbour-700" x-text="`${restaurant.orders_count} orders`"></span>
+                                            <svg class="h-4 w-4 text-zinc-400 transition group-hover:text-harbour-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                                 <path d="M7 17L17 7"></path>
                                                 <path d="M7 7h10v10"></path>
                                             </svg>
