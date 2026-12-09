@@ -1,8 +1,8 @@
 /* Menu builder. Ported from the Menu Maker prototype (food.proto.michaellowe.nz). */
-:root{--bg:#fff;--ink:#111;--mut:#6B6B6B;--line:#EAEAEA;--panel:#fff;--chip:#F1F1F1;--acc:#111;--accInk:#fff;--hl:#F3F3F3;--font:system-ui,-apple-system,"Segoe UI",sans-serif;--field:#fff;--fieldLine:#E2E2E2;--danger:#D92D20;
+:root{--bg:#fff;--ink:#0F172A;--mut:#64748B;--line:#E2E8F0;--panel:#fff;--chip:#EEF2F7;--acc:#3D5F86;--accInk:#fff;--hl:#E8EEF5;--font:system-ui,-apple-system,"Segoe UI",sans-serif;--field:#fff;--fieldLine:#CBD5E1;--danger:#D92D20;
   box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0E0E0E;--ink:#F5F5F5;--mut:#A3A3A3;--line:#2A2A2A;--panel:#161616;--chip:#242424;--acc:#F5F5F5;--accInk:#111;--hl:#1F1F1F;--field:#222;--fieldLine:#333}}
-:root[data-theme="dark"]{--bg:#0E0E0E;--ink:#F5F5F5;--mut:#A3A3A3;--line:#2A2A2A;--panel:#161616;--chip:#242424;--acc:#F5F5F5;--accInk:#111;--hl:#1F1F1F;--field:#222;--fieldLine:#333}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0D131A;--ink:#F1F5F9;--mut:#94A3B8;--line:#253041;--panel:#141C26;--chip:#1E2836;--acc:#7896B8;--accInk:#0D131A;--hl:#1A2534;--field:#1E2836;--fieldLine:#334155}}
+:root[data-theme="dark"]{--bg:#0D131A;--ink:#F1F5F9;--mut:#94A3B8;--line:#253041;--panel:#141C26;--chip:#1E2836;--acc:#7896B8;--accInk:#0D131A;--hl:#1A2534;--field:#1E2836;--fieldLine:#334155}
 html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:500 17px/1.3 var(--font);overflow:hidden}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}

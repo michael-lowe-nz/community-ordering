@@ -14,7 +14,45 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@layer theme {
+  .dark {
+    --color-accent: var(--color-harbour-400);
+    --color-accent-content: var(--color-harbour-300);
+    --color-accent-foreground: var(--color-white);
+  }
+}
+
 @theme {
+  /* Harbour: dusty slate-blue accent on cool slate neutrals. */
+  --color-harbour-50: #f3f6fa;
+  --color-harbour-100: #e8eef5;
+  --color-harbour-200: #cdd9e7;
+  --color-harbour-300: #a6bbd3;
+  --color-harbour-400: #7896b8;
+  --color-harbour-500: #55779e;
+  --color-harbour-600: #3d5f86;
+  --color-harbour-700: #324e6f;
+  --color-harbour-800: #2c425c;
+  --color-harbour-900: #28394e;
+  --color-harbour-950: #1a2534;
+
+  /* Flux components are built on zinc; point it at slate so they match. */
+  --color-zinc-50: var(--color-slate-50);
+  --color-zinc-100: var(--color-slate-100);
+  --color-zinc-200: var(--color-slate-200);
+  --color-zinc-300: var(--color-slate-300);
+  --color-zinc-400: var(--color-slate-400);
+  --color-zinc-500: var(--color-slate-500);
+  --color-zinc-600: var(--color-slate-600);
+  --color-zinc-700: var(--color-slate-700);
+  --color-zinc-800: var(--color-slate-800);
+  --color-zinc-900: var(--color-slate-900);
+  --color-zinc-950: var(--color-slate-950);
+
+  --color-accent: var(--color-harbour-600);
+  --color-accent-content: var(--color-harbour-700);
+  --color-accent-foreground: var(--color-white);
+
   --font-sans:
     Figtree, ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
     'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
@@ -35,7 +73,7 @@
   ::before,
   ::backdrop,
   ::file-selector-button {
-    border-color: var(--color-gray-200, currentcolor);
+    border-color: var(--color-slate-200, currentcolor);
   }
 }
 
@@ -61,14 +99,14 @@
 }
 
 .receipt-header {
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--color-slate-200);
   padding-bottom: 0.75rem;
   margin-bottom: 0.75rem;
 }
 
 .receipt-eyebrow {
   margin: 0 0 0.4rem;
-  color: #6b7280;
+  color: var(--color-slate-500);
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -80,12 +118,12 @@
   font-size: 1rem;
   line-height: 1.4;
   font-weight: 700;
-  color: #111827;
+  color: var(--color-slate-900);
 }
 
 .receipt-subtitle {
   margin: 0.25rem 0 0;
-  color: #6b7280;
+  color: var(--color-slate-500);
   font-size: 0.75rem;
 }
 
@@ -94,7 +132,7 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.95rem;
   font-weight: 700;
-  color: #111827;
+  color: var(--color-slate-900);
   margin-top: 0.5rem;
 }
 
@@ -104,7 +142,7 @@
   align-items: baseline;
   gap: 1rem;
   padding: 0.5rem 0;
-  border-bottom: 1px dashed #d1d5db;
+  border-bottom: 1px dashed var(--color-slate-300);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.95rem;
   line-height: 1.4;
@@ -116,7 +154,7 @@
 
 .receipt-more {
   margin: 0.5rem 0 0;
-  color: #6b7280;
+  color: var(--color-slate-500);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.85rem;
 }
@@ -129,13 +167,13 @@
   margin: 0;
   flex: 1;
   min-width: 0;
-  color: #374151;
+  color: var(--color-slate-700);
 }
 
 .receipt-value {
   margin: 0;
   font-weight: 700;
-  color: #111827;
+  color: var(--color-slate-900);
   white-space: nowrap;
 }
 
