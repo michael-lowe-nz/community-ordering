@@ -4,6 +4,9 @@ export const PEEK = 0;
 export const DEFAULT = 1;
 export const FULL = 2;
 
+/** Wide screens show the add panel as a fixed side panel instead of a bottom sheet. */
+export const SIDE_PANEL_QUERY = '(min-width: 900px)';
+
 /**
  * The add panel: a bottom sheet with three snaps (peek, default, full screen).
  *
@@ -11,9 +14,14 @@ export const FULL = 2;
  * with a transform; above it the sheet grows taller and the chips become a
  * full grid. Everything here runs on refs and writes styles directly, so a drag
  * never waits on a React render.
+ *
+ * On wide screens (SIDE_PANEL_QUERY) the sheet is laid out by CSS as a side
+ * panel: the hook clears its inline styles and ignores drags until the window
+ * narrows again.
  */
 export function useBottomSheet({ appRef, dockRef, grabRef, chipsRef, listRef, inputRef, atBottomRef, onCollapse }) {
     const [snap, setSnapState] = useState(DEFAULT);
+    const [isSidePanel, setIsSidePanel] = useState(() => typeof window !== 'undefined' && !!window.matchMedia && matchMedia(SIDE_PANEL_QUERY).matches);
     const s = useRef({ D: 0, PEEK: 0, T: 0, V: 0, state: DEFAULT, raf: 0, drag: null, tg: null }).current;
     const onCollapseRef = useRef(onCollapse);
     onCollapseRef.current = onCollapse;
@@ -23,11 +31,19 @@ export function useBottomSheet({ appRef, dockRef, grabRef, chipsRef, listRef, in
         const app = appRef.current, dock = dockRef.current, grab = grabRef.current;
         const chips = chipsRef.current, list = listRef.current;
         const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const side = window.matchMedia ? matchMedia(SIDE_PANEL_QUERY) : { matches: false };
 
         const fullH = () => app.clientHeight;
         const target = () => (s.state === PEEK ? s.PEEK : s.state === DEFAULT ? s.D : fullH());
 
         function paint() {
+            if (side.matches) {
+                dock.classList.remove('full');
+                dock.style.height = '';
+                dock.style.transform = '';
+                list.style.paddingBottom = '';
+                return;
+            }
             if (s.T <= s.D) {
                 dock.classList.remove('full');
                 dock.style.height = '';
@@ -41,6 +57,11 @@ export function useBottomSheet({ appRef, dockRef, grabRef, chipsRef, listRef, in
             if (atBottomRef.current) list.scrollTop = list.scrollHeight;
         }
         function measure() {
+            if (side.matches) {
+                cancelAnimationFrame(s.raf); s.raf = 0; s.drag = null;
+                paint();
+                return;
+            }
             if (!dock.classList.contains('full')) s.D = dock.offsetHeight;
             s.PEEK = grab.offsetHeight + (parseFloat(getComputedStyle(dock).paddingBottom) || 0);
             if (!s.drag && !s.raf) {
@@ -108,7 +129,7 @@ export function useBottomSheet({ appRef, dockRef, grabRef, chipsRef, listRef, in
 
         // mouse / pen: drag from the handle
         const onPointerDown = (e) => {
-            if (e.pointerType === 'touch') return;
+            if (e.pointerType === 'touch' || side.matches) return;
             cancelAnimationFrame(s.raf); s.raf = 0;
             s.drag = { y0: e.clientY, T0: s.T, moved: false, s: [[performance.now(), e.clientY]] };
             try { grab.setPointerCapture(e.pointerId); } catch (x) { /* not capturable */ }
@@ -129,7 +150,7 @@ export function useBottomSheet({ appRef, dockRef, grabRef, chipsRef, listRef, in
         // is locked: mostly vertical moves the sheet, mostly horizontal scrolls
         // the chips, and in full screen the chip grid scrolls until it is at the top.
         const onTouchStart = (e) => {
-            if (e.touches.length !== 1 || e.target.closest('.vp')) { s.tg = null; return; }
+            if (e.touches.length !== 1 || side.matches || e.target.closest('.vp')) { s.tg = null; return; }
             const t = e.touches[0];
             s.tg = { x: t.clientX, y: t.clientY, own: null, anim: !!s.raf, grab: !!e.target.closest('.grab'), chips: !!e.target.closest('.chips') };
             cancelAnimationFrame(s.raf); s.raf = 0;
@@ -184,6 +205,18 @@ export function useBottomSheet({ appRef, dockRef, grabRef, chipsRef, listRef, in
         dock.addEventListener('touchmove', onTouchMove, { passive: false });
         dock.addEventListener('touchend', onTouchEnd);
         dock.addEventListener('touchcancel', onTouchCancel);
+        // moving between a bottom sheet and a side panel (resizing, rotating a
+        // tablet) re-lays the panel out, opened to its default snap
+        const onSideChange = () => {
+            setIsSidePanel(side.matches);
+            if (!side.matches) {
+                s.D = 0;
+                s.state = DEFAULT;
+                setSnapState(DEFAULT);
+            }
+            measure();
+        };
+        side.addEventListener && side.addEventListener('change', onSideChange);
         const ro = window.ResizeObserver ? new ResizeObserver(measure) : null;
         ro && ro.observe(dock);
         window.addEventListener('resize', fit);
@@ -209,11 +242,12 @@ export function useBottomSheet({ appRef, dockRef, grabRef, chipsRef, listRef, in
             ro && ro.disconnect();
             window.removeEventListener('resize', fit);
             if (vv) { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); }
+            side.removeEventListener && side.removeEventListener('change', onSideChange);
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const setSnap = useCallback((n, v0) => api.current.setState && api.current.setState(n, v0), []);
 
-    return { snap, setSnap };
+    return { snap, setSnap, isSidePanel };
 }

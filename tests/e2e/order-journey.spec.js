@@ -38,6 +38,16 @@ test('a new user can build an order and see it saved', async ({ page }, testInfo
     await test.step('add a dish and a person in the menu builder', async () => {
         await expect(page.getByRole('textbox', { name: 'Order name' })).toBeVisible();
 
+        // on desktop the add panel is a side panel beside the order, not a bottom sheet
+        const panel = await page.getByRole('region', { name: 'Add dishes' }).boundingBox();
+        const orderList = await page.getByRole('main').boundingBox();
+        if (testInfo.project.name === 'desktop') {
+            expect(panel.x).toBeGreaterThanOrEqual(orderList.x + orderList.width - 1);
+            expect(panel.y).toBeLessThan(orderList.y);
+        } else {
+            expect(panel.y).toBeGreaterThan(orderList.y);
+        }
+
         const dishInput = page.getByRole('textbox', { name: 'Add a dish' });
         await dishInput.fill(dishName);
         await dishInput.press('Enter');
