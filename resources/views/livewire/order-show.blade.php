@@ -7,7 +7,7 @@
 
     <x-order-receipt :order="$order">
         @if ($order->notes && ! $this->canEdit)
-            <p class="mt-4 border-t border-gray-200 pt-4 text-sm text-gray-600">{{ $order->notes }}</p>
+            <p class="mt-4 border-t border-slate-200 pt-4 text-sm text-slate-600">{{ $order->notes }}</p>
         @endif
     </x-order-receipt>
 
