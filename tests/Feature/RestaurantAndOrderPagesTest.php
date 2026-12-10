@@ -30,7 +30,7 @@ class RestaurantAndOrderPagesTest extends TestCase
             ->assertDontSee('How much to order')
             ->assertSee('Friday dinner')
             ->assertSee('Mapo tofu')
-            ->assertSee('2 people')
+            ->assertSeeText('2 people')
             ->assertSee(route('orders.show', $order), false);
     }
 
@@ -81,7 +81,7 @@ class RestaurantAndOrderPagesTest extends TestCase
             ->assertSee('Public Kitchen')
             ->assertSee('Dumplings')
             ->assertSee('x 2')
-            ->assertSee('3 people')
+            ->assertSeeText('3 people')
             ->assertSee('Log in to reuse this order')
             ->assertSee(route('orders.reuse', $order), false)
             ->assertDontSee(route('orders.build', $order), false)
@@ -107,7 +107,7 @@ class RestaurantAndOrderPagesTest extends TestCase
 
         $this->get(route('orders.show', $order))
             ->assertOk()
-            ->assertDontSee('0 people');
+            ->assertDontSeeText('0 people');
     }
 
     public function test_untitled_orders_are_named_after_when_they_were_ordered(): void
@@ -218,7 +218,7 @@ class RestaurantAndOrderPagesTest extends TestCase
 
         $this->get(route('orders.show', $order))
             ->assertOk()
-            ->assertSee('0.75m pizza')
+            ->assertSeeText('0.75m pizza')
             ->assertSee('0.25m each')
             ->assertSee('x 2');
     }
@@ -230,7 +230,55 @@ class RestaurantAndOrderPagesTest extends TestCase
         $order = Order::factory()->for($restaurant)->create();
         $order->items()->create(['menu_item_id' => $menuItem->id, 'quantity' => 2]);
 
-        $this->get(route('orders.show', $order))->assertOk()->assertDontSee('m pizza');
+        $this->get(route('orders.show', $order))->assertOk()->assertDontSeeText('m pizza');
+    }
+
+    public function test_receipts_count_the_dishes_ordered_and_how_many_each(): void
+    {
+        $restaurant = Restaurant::factory()->create();
+        $menu = Menu::factory()->for($restaurant)->create();
+        $pizza = MenuItem::factory()->for($menu)->create(['unit' => MenuItem::UNIT_METRES]);
+        $dumplings = MenuItem::factory()->for($menu)->create();
+        $noodles = MenuItem::factory()->for($menu)->create();
+        $order = Order::factory()->for($restaurant)->create(['participant_count' => 4]);
+        $order->items()->createMany([
+            ['menu_item_id' => $pizza->id, 'quantity' => 1.5],
+            ['menu_item_id' => $dumplings->id, 'quantity' => 3],
+            ['menu_item_id' => $noodles->id, 'quantity' => 2],
+        ]);
+
+        Livewire::test(RestaurantView::class, ['restaurant' => $restaurant])
+            ->assertSeeText('4 people')
+            ->assertSeeText('5 dishes')
+            ->assertSeeText('1.3 each')
+            ->assertSeeText('1.5m pizza');
+    }
+
+    public function test_receipts_count_a_single_dish_in_the_singular(): void
+    {
+        $restaurant = Restaurant::factory()->create();
+        $menuItem = MenuItem::factory()->for(Menu::factory()->for($restaurant))->create();
+        $order = Order::factory()->for($restaurant)->create(['participant_count' => 0]);
+        $order->items()->create(['menu_item_id' => $menuItem->id, 'quantity' => 1]);
+
+        $this->get(route('orders.show', $order))
+            ->assertOk()
+            ->assertSeeText('1 dish')
+            ->assertDontSeeText('1 dishes')
+            ->assertDontSeeText('each');
+    }
+
+    public function test_receipts_leave_out_the_dish_count_when_only_pizza_was_ordered(): void
+    {
+        $restaurant = Restaurant::factory()->create();
+        $pizza = MenuItem::factory()->for(Menu::factory()->for($restaurant))->create(['unit' => MenuItem::UNIT_METRES]);
+        $order = Order::factory()->for($restaurant)->create(['participant_count' => 2]);
+        $order->items()->create(['menu_item_id' => $pizza->id, 'quantity' => 1]);
+
+        $this->get(route('orders.show', $order))
+            ->assertOk()
+            ->assertSeeText('1m pizza')
+            ->assertDontSee('data-test="dish-count"', false);
     }
 
     public function test_pages_do_not_switch_form_fields_to_dark_mode(): void

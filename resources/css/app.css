@@ -127,13 +127,36 @@
   font-size: 0.75rem;
 }
 
-.receipt-metres {
-  margin: 0;
+.receipt-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.9rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.receipt-stat {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.95rem;
+  font-size: 0.8rem;
+  color: var(--color-slate-600);
+  line-height: 1.2;
+}
+
+.receipt-stat p {
+  margin: 0;
+}
+
+.receipt-stat-value {
+  font-size: 1.35rem;
   font-weight: 700;
   color: var(--color-slate-900);
-  margin-top: 0.5rem;
+}
+
+.receipt-stat-hint {
+  margin-top: 0.15rem;
+  font-size: 0.7rem;
+  color: var(--color-slate-500);
 }
 
 .receipt-item {
