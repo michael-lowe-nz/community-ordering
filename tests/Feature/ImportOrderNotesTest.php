@@ -85,7 +85,8 @@ class ImportOrderNotesTest extends TestCase
         $this->assertSame(6.0, $dumplings->fresh()->unit_step);
         $this->assertSame(6.0, $dumplings->fresh()->unit_start);
         $this->assertSame($dumplings->id, Order::latest('id')->first()->items->sole()->menu_item_id);
-        $this->assertSame(2, $restaurant->menus()->count(), 'New dishes go on a Main Menu alongside the existing one.');
+        $this->assertSame(1, $restaurant->menus()->count(), 'New dishes go on the existing menu.');
+        $this->assertSame(['pan fried pork dumplings', 'Duck Meat Fried Rice', 'Ho Fun'], $menu->menuItems()->orderBy('order_index')->pluck('name')->all());
     }
 
     public function test_running_the_same_file_twice_does_not_duplicate_anything(): void

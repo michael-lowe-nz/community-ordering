@@ -226,10 +226,7 @@ class ImportOrderNotes extends Command
                 continue;
             }
 
-            $menu ??= Menu::firstOrCreate(
-                ['restaurant_id' => $restaurant->id, 'name' => $menuData['name'] ?? 'Main Menu'],
-                ['menu_type' => 'manual', 'is_active' => true],
-            );
+            $menu ??= $this->menuForNewItems($restaurant, $menuData['name'] ?? 'Main Menu');
 
             $menu->menuItems()->create($attributes + [
                 'name' => trim($itemData['name']),
@@ -240,6 +237,17 @@ class ImportOrderNotes extends Command
         }
 
         return [$created, $updated];
+    }
+
+    /**
+     * The menu named in the file, else the restaurant's first menu, else a new
+     * menu with that name.
+     */
+    private function menuForNewItems(Restaurant $restaurant, string $name): Menu
+    {
+        return $restaurant->menus()->whereRaw('LOWER(name) = ?', [mb_strtolower($name)])->first()
+            ?? $restaurant->menus()->orderBy('id')->first()
+            ?? $restaurant->menus()->create(['name' => $name, 'menu_type' => 'manual', 'is_active' => true]);
     }
 
     /**
