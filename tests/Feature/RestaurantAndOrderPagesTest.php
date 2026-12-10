@@ -153,7 +153,7 @@ class RestaurantAndOrderPagesTest extends TestCase
         $restaurant = Restaurant::factory()->create();
         $menuItem = MenuItem::factory()->for(Menu::factory()->for($restaurant))->create();
 
-        $undated = Order::factory()->for($restaurant)->create(['content' => 'From the old notes', 'ordered_at' => null]);
+        $undated = Order::factory()->for($restaurant)->create(['content' => 'From the old notes', 'ordered_at' => null, 'history_position' => 1]);
         $dated = Order::factory()->for($restaurant)->create(['content' => 'Last Friday', 'ordered_at' => '2025-11-14 06:00:00']);
         foreach ([$undated, $dated] as $order) {
             $order->items()->create(['menu_item_id' => $menuItem->id, 'quantity' => 1]);
@@ -163,6 +163,22 @@ class RestaurantAndOrderPagesTest extends TestCase
             ->assertSeeInOrder(['Last Friday', 'From the old notes'])
             ->assertSeeInOrder(['Fri 14 Nov 2025', 'Last Friday', 'From the old notes'])
             ->assertDontSee('Date not noted');
+    }
+
+    public function test_orders_saved_before_ordered_at_existed_sort_by_when_they_were_created(): void
+    {
+        $restaurant = Restaurant::factory()->create();
+        $menuItem = MenuItem::factory()->for(Menu::factory()->for($restaurant))->create();
+
+        $older = Order::factory()->for($restaurant)->create(['content' => 'Last month', 'ordered_at' => '2026-10-01 06:00:00']);
+        $legacy = Order::factory()->for($restaurant)->create(['content' => 'Saved without ordered_at', 'ordered_at' => null, 'created_at' => '2026-10-21 03:00:00']);
+        $notes = Order::factory()->for($restaurant)->create(['content' => 'From the old notes', 'ordered_at' => null, 'history_position' => 1]);
+        foreach ([$older, $legacy, $notes] as $order) {
+            $order->items()->create(['menu_item_id' => $menuItem->id, 'quantity' => 1]);
+        }
+
+        Livewire::test(RestaurantView::class, ['restaurant' => $restaurant])
+            ->assertSeeInOrder(['Saved without ordered_at', 'Last month', 'From the old notes']);
     }
 
     public function test_undated_past_orders_come_last_newest_first_and_are_called_past_orders(): void

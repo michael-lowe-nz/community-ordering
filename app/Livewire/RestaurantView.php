@@ -31,7 +31,6 @@ class RestaurantView extends Component
         return $this->restaurant->orders()
             ->has('items')
             ->with(['items.menuItem'])
-            ->orderByRaw('history_position is null and ordered_at is null')
             ->mostRecentFirst()
             ->paginate(12);
     }
