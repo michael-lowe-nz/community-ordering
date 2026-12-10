@@ -25,7 +25,7 @@ class KcCafeMenuSeeder extends Seeder
         ['Chinese Vegetables with Oyster Sauce', ['Veg']],
         ['Char Siu (BBQ Pork)', ['Pork', 'Roast & BBQ'], null, ['kg', 0.5, 0.5]],
         ['Wonton BBQ Pork Noodle Soup', ['Pork', 'Noodles', 'Soup', 'Dumplings']],
-        ['Pan Fried Pork Dumplings', ['Pork', 'Dumplings'], null, ['pcs', 5, 10]],
+        ['Pan Fried Pork Dumplings', ['Pork', 'Dumplings'], null, ['pcs', 6, 6]],
         ['Beef Brisket Clay Pot', ['Beef', 'Claypot']],
         ['Orange Beef', ['Beef']],
         ['Mee Goreng', ['Noodles', 'Spicy']],
