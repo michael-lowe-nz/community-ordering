@@ -165,6 +165,29 @@ class RestaurantAndOrderPagesTest extends TestCase
             ->assertDontSee('Date not noted');
     }
 
+    public function test_undated_past_orders_come_last_newest_first_and_are_called_past_orders(): void
+    {
+        $restaurant = Restaurant::factory()->create();
+        $menuItem = MenuItem::factory()->for(Menu::factory()->for($restaurant))->create();
+
+        $oldest = Order::factory()->for($restaurant)->create(['content' => null, 'ordered_at' => null, 'history_position' => 1]);
+        $older = Order::factory()->for($restaurant)->create(['content' => 'Top of the notes', 'ordered_at' => null, 'history_position' => 2]);
+        $dated = Order::factory()->for($restaurant)->create(['content' => 'Last Friday', 'ordered_at' => '2025-11-14 06:00:00']);
+        foreach ([$oldest, $older, $dated] as $order) {
+            $order->items()->create(['menu_item_id' => $menuItem->id, 'quantity' => 1]);
+        }
+
+        $this->assertSame('Past order', $oldest->title);
+
+        Livewire::test(RestaurantView::class, ['restaurant' => $restaurant])
+            ->assertSeeInOrder(['Last Friday', 'Top of the notes', 'Past order']);
+
+        $this->get(route('orders.show', $oldest))
+            ->assertOk()
+            ->assertSee('Past order')
+            ->assertDontSee(now()->format('D j M Y'));
+    }
+
     public function test_receipts_total_the_metres_of_pizza_ordered(): void
     {
         $restaurant = Restaurant::factory()->create();

@@ -19,8 +19,7 @@ class HomeController
             ? Order::where('user_id', Auth::id())
                 ->with('restaurant')
                 ->withCount('items')
-                ->orderByRaw('coalesce(ordered_at, created_at) desc')
-                ->orderByDesc('id')
+                ->mostRecentFirst()
                 ->limit(5)
                 ->get()
             : collect();

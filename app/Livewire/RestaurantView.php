@@ -31,9 +31,8 @@ class RestaurantView extends Component
         return $this->restaurant->orders()
             ->has('items')
             ->with(['items.menuItem'])
-            ->orderByRaw('ordered_at is null')
-            ->orderByRaw('coalesce(ordered_at, created_at) desc')
-            ->orderByDesc('id')
+            ->orderByRaw('history_position is null and ordered_at is null')
+            ->mostRecentFirst()
             ->paginate(12);
     }
 
@@ -52,8 +51,7 @@ class RestaurantView extends Component
             ->where('user_id', Auth::id())
             ->has('items')
             ->withCount('items')
-            ->orderByRaw('coalesce(ordered_at, created_at) desc')
-            ->orderByDesc('id')
+            ->mostRecentFirst()
             ->first();
     }
 
