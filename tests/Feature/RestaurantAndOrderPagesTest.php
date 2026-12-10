@@ -30,7 +30,7 @@ class RestaurantAndOrderPagesTest extends TestCase
             ->assertDontSee('How much to order')
             ->assertSee('Friday dinner')
             ->assertSee('Mapo tofu')
-            ->assertSeeText('2 people')
+            ->assertSeeText('2 ppl')
             ->assertSee(route('orders.show', $order), false);
     }
 
@@ -248,10 +248,32 @@ class RestaurantAndOrderPagesTest extends TestCase
         ]);
 
         Livewire::test(RestaurantView::class, ['restaurant' => $restaurant])
+            ->assertSeeTextInOrder(['4 ppl', '5 dishes', '1.5m', '3× ', '2× '])
+            ->assertDontSeeText('1.3 each');
+
+        $this->get(route('orders.show', $order))
+            ->assertOk()
             ->assertSeeText('4 people')
             ->assertSeeText('5 dishes')
             ->assertSeeText('1.3 each')
             ->assertSeeText('1.5m pizza');
+    }
+
+    public function test_order_cards_list_the_first_eight_dishes_and_count_the_rest(): void
+    {
+        $restaurant = Restaurant::factory()->create();
+        $menu = Menu::factory()->for($restaurant)->create();
+        $order = Order::factory()->for($restaurant)->create();
+        foreach (range(1, 10) as $position) {
+            $menuItem = MenuItem::factory()->for($menu)->create(['name' => "Dish number {$position}"]);
+            $order->items()->create(['menu_item_id' => $menuItem->id, 'quantity' => 1, 'position' => $position]);
+        }
+
+        Livewire::test(RestaurantView::class, ['restaurant' => $restaurant])
+            ->assertSee('Dish number 8')
+            ->assertDontSee('Dish number 9')
+            ->assertSeeText('+2 more')
+            ->assertSeeText('10 dishes');
     }
 
     public function test_receipts_count_a_single_dish_in_the_singular(): void

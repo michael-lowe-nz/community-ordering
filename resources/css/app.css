@@ -200,3 +200,13 @@
   white-space: nowrap;
 }
 
+
+.order-chip {
+  border: 1.5px solid var(--color-zinc-900);
+  border-radius: 9999px;
+  padding: 0.05rem 0.55rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-zinc-900);
+  white-space: nowrap;
+}
