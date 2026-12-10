@@ -22,7 +22,9 @@ use Throwable;
  *
  * Restaurants are matched by name (or an alias), dishes by name across the
  * restaurant's menus, and orders that were already imported are skipped, so
- * the same file can be run more than once.
+ * the same file can be run more than once. With --replace, a matched
+ * restaurant's existing menus and orders are deleted first, so the file
+ * becomes its complete history.
  */
 class ImportOrderNotes extends Command
 {
@@ -32,7 +34,8 @@ class ImportOrderNotes extends Command
     protected $signature = 'orders:import
         {source : Path to the JSON file, or - to read it from standard input}
         {--dry-run : Show what would change without saving anything}
-        {--user= : Email of the user the imported orders belong to}';
+        {--replace : Delete the existing menus and orders of each restaurant in the file before importing}
+        {--user= : Email of the user that orders without their own user belong to}';
 
     /**
      * @var string
@@ -76,8 +79,10 @@ class ImportOrderNotes extends Command
         DB::beginTransaction();
 
         try {
-            foreach ($validator->validated()['restaurants'] as $restaurantData) {
-                $this->importRestaurant($restaurantData, $user);
+            // The raw data, not validated(): validated() rebuilds lists field by
+            // field and can reorder entries that leave out an optional field.
+            foreach (array_values($data['restaurants']) as $restaurantData) {
+                $this->importRestaurant($restaurantData, $user, (bool) $this->option('replace'));
             }
         } catch (Throwable $exception) {
             DB::rollBack();
@@ -149,13 +154,15 @@ class ImportOrderNotes extends Command
             'restaurants.*.orders' => 'nullable|array',
             'restaurants.*.orders.*.title' => 'nullable|string|max:255',
             'restaurants.*.orders.*.ordered_at' => 'nullable|date',
+            'restaurants.*.orders.*.created_at' => 'nullable|date',
+            'restaurants.*.orders.*.user' => 'nullable|email|exists:users,email',
             'restaurants.*.orders.*.participant_count' => 'nullable|integer|min:0',
             'restaurants.*.orders.*.attendees' => 'nullable|array',
             'restaurants.*.orders.*.attendees.*' => 'string|max:100',
             'restaurants.*.orders.*.attendee_notes' => 'nullable|string|max:1000',
             'restaurants.*.orders.*.verdict' => 'nullable|in:pending,not_enough,just_right,too_much',
             'restaurants.*.orders.*.notes' => 'nullable|string|max:1000',
-            'restaurants.*.orders.*.items' => 'required|array|min:1',
+            'restaurants.*.orders.*.items' => 'present|array',
             'restaurants.*.orders.*.items.*.dish' => 'required|string|max:255',
             'restaurants.*.orders.*.items.*.quantity' => 'required|numeric|gt:0',
             'restaurants.*.orders.*.items.*.variant' => 'nullable|string|max:100',
@@ -166,10 +173,21 @@ class ImportOrderNotes extends Command
     /**
      * @param  array{name: string, also_known_as?: list<string>|null, menu?: array{name?: string|null, items?: list<array<string, mixed>>|null}|null, orders?: list<array<string, mixed>>|null}  $data
      */
-    private function importRestaurant(array $data, ?User $user): void
+    private function importRestaurant(array $data, ?User $user, bool $shouldReplace): void
     {
         $restaurant = $this->findOrCreateRestaurant($data['name'], $data['also_known_as'] ?? []);
         $isNewRestaurant = $restaurant->wasRecentlyCreated;
+
+        if ($shouldReplace && ! $isNewRestaurant) {
+            $this->line(sprintf(
+                '%s: deleting %d existing orders and %d menu items',
+                $restaurant->name,
+                $restaurant->orders()->count(),
+                MenuItem::whereIn('menu_id', $restaurant->menus()->select('id'))->count(),
+            ));
+            $restaurant->orders()->delete();
+            $restaurant->menus()->delete();
+        }
 
         [$menuItemsCreated, $menuItemsUpdated] = $this->importMenuItems($restaurant, $data['menu'] ?? []);
         [$ordersCreated, $ordersSkipped] = $this->importOrders($restaurant, $data['orders'] ?? [], $user);
@@ -268,7 +286,8 @@ class ImportOrderNotes extends Command
 
         $created = 0;
         $skipped = 0;
-        $firstCreatedAt = now()->subSeconds(count($ordersData));
+        $users = User::whereIn('email', collect($ordersData)->pluck('user')->filter()->unique())->get()->keyBy('email');
+        $undatedCreatedAt = $this->undatedOrdersStartAt($restaurant, $ordersData);
 
         foreach (array_values($ordersData) as $index => $orderData) {
             $attributes = [
@@ -296,21 +315,58 @@ class ImportOrderNotes extends Command
                 continue;
             }
 
+            $orderedAt = $this->parseTime($orderData['ordered_at'] ?? null);
             $order = new Order($attributes + [
                 'restaurant_id' => $restaurant->id,
-                'user_id' => $user?->id,
-                'ordered_at' => isset($orderData['ordered_at'])
-                    ? Carbon::parse($orderData['ordered_at'], config('app.display_timezone'))
-                    : null,
+                'user_id' => isset($orderData['user']) ? $users[$orderData['user']]->id : $user?->id,
+                'ordered_at' => $orderedAt,
             ]);
-            // Undated orders keep the file's order: later entries are newer.
-            $order->created_at = $order->updated_at = $firstCreatedAt->copy()->addSeconds($index);
+            $createdAt = $this->parseTime($orderData['created_at'] ?? null) ?? $orderedAt;
+            if (! $createdAt) {
+                $createdAt = $undatedCreatedAt->copy();
+                $undatedCreatedAt->addMinute();
+            }
+            $order->created_at = $order->updated_at = $createdAt;
             $order->save();
             $order->items()->createMany($lines->all());
             $created++;
         }
 
         return [$created, $skipped];
+    }
+
+    /**
+     * Where orders with no date start, one minute apart in the file's order:
+     * just before the restaurant's earliest dated order, so they read as its
+     * oldest history rather than as new orders.
+     *
+     * @param  list<array<string, mixed>>  $ordersData
+     */
+    private function undatedOrdersStartAt(Restaurant $restaurant, array $ordersData): Carbon
+    {
+        $datedTimes = collect($ordersData)
+            ->map(fn (array $orderData): ?Carbon => $this->parseTime($orderData['created_at'] ?? null) ?? $this->parseTime($orderData['ordered_at'] ?? null))
+            ->filter();
+
+        $existingEarliest = $restaurant->orders()->min(DB::raw('COALESCE(ordered_at, created_at)'));
+        if ($existingEarliest) {
+            $datedTimes->push(Carbon::parse($existingEarliest));
+        }
+
+        $undatedCount = collect($ordersData)->filter(fn (array $orderData): bool => empty($orderData['created_at']) && empty($orderData['ordered_at']))->count();
+
+        return ($datedTimes->min() ?? now())->copy()->subMinutes($undatedCount);
+    }
+
+    /**
+     * A time from the file in the app's timezone. Times without an offset are
+     * read as the group's local time.
+     */
+    private function parseTime(?string $value): ?Carbon
+    {
+        return $value === null || trim($value) === ''
+            ? null
+            : Carbon::parse($value, config('app.display_timezone'))->setTimezone(config('app.timezone'));
     }
 
     /**

@@ -206,6 +206,102 @@ class ImportOrderNotesTest extends TestCase
         $this->assertSame(0, Order::count());
     }
 
+    public function test_replace_swaps_a_restaurants_menus_and_orders_for_the_file_and_leaves_others_alone(): void
+    {
+        $restaurant = Restaurant::create(['name' => 'Noodle House', 'google_place_id' => 'place:noodle-house']);
+        $oldMenu = Menu::create(['restaurant_id' => $restaurant->id, 'name' => 'Default Menu', 'menu_type' => 'manual', 'is_active' => true]);
+        $oldDish = $oldMenu->menuItems()->create(['name' => 'Old Dish', 'order_index' => 0]);
+        $oldOrder = Order::factory()->create(['restaurant_id' => $restaurant->id]);
+        $oldOrder->items()->create(['menu_item_id' => $oldDish->id, 'quantity' => 1]);
+
+        $otherRestaurant = Restaurant::create(['name' => 'Pizza Place', 'google_place_id' => 'place:pizza']);
+        $otherOrder = Order::factory()->create(['restaurant_id' => $otherRestaurant->id]);
+
+        $this->artisan('orders:import', ['source' => $this->writeJson($this->exampleImport()), '--replace' => true])
+            ->expectsOutputToContain('Noodle House: deleting 1 existing orders and 1 menu items')
+            ->expectsOutputToContain('Noodle House (existing): 3 menu items created, 0 updated; 2 orders created, 0 already imported')
+            ->assertSuccessful();
+
+        $this->assertSame('place:noodle-house', $restaurant->fresh()->google_place_id);
+        $this->assertModelMissing($oldOrder);
+        $this->assertModelMissing($oldDish);
+        $this->assertModelMissing($oldMenu);
+        $this->assertModelExists($otherOrder);
+        $this->assertSame(2, $restaurant->orders()->count());
+        $this->assertSame(['Main Menu'], $restaurant->menus()->pluck('name')->all());
+    }
+
+    public function test_replace_in_a_dry_run_keeps_the_existing_data(): void
+    {
+        $restaurant = Restaurant::create(['name' => 'Noodle House', 'google_place_id' => 'place:noodle-house']);
+        $oldOrder = Order::factory()->create(['restaurant_id' => $restaurant->id]);
+
+        $this->artisan('orders:import', ['source' => $this->writeJson($this->exampleImport()), '--replace' => true, '--dry-run' => true])
+            ->expectsOutputToContain('deleting 1 existing orders')
+            ->assertSuccessful();
+
+        $this->assertModelExists($oldOrder);
+        $this->assertSame(1, Order::count());
+    }
+
+    public function test_orders_keep_their_own_user_and_times(): void
+    {
+        $owner = User::factory()->create(['email' => 'owner@example.com']);
+        $fallback = User::factory()->create(['email' => 'fallback@example.com']);
+
+        $import = $this->exampleImport();
+        $import['restaurants'][0]['orders'][0] += ['user' => 'owner@example.com', 'created_at' => '2026-10-21T03:15:29Z'];
+        $import['restaurants'][0]['orders'][0]['ordered_at'] = '2026-10-21T03:16:04Z';
+        $import['restaurants'][0]['orders'][1]['created_at'] = '2026-11-18 08:00:00';
+
+        $this->artisan('orders:import', ['source' => $this->writeJson($import), '--user' => 'fallback@example.com'])->assertSuccessful();
+
+        [$first, $second] = Order::orderBy('id')->get();
+        $this->assertSame($owner->id, $first->user_id);
+        $this->assertSame('2026-10-21 03:15:29', $first->created_at->utc()->toDateTimeString());
+        $this->assertSame('2026-10-21 03:16:04', $first->ordered_at->utc()->toDateTimeString());
+
+        $this->assertSame($fallback->id, $second->user_id);
+        $this->assertNull($second->ordered_at);
+        $this->assertSame('2026-11-17 19:00:00', $second->created_at->utc()->toDateTimeString(), 'Times without an offset are New Zealand time.');
+    }
+
+    public function test_an_order_user_that_does_not_exist_is_rejected(): void
+    {
+        $import = $this->exampleImport();
+        $import['restaurants'][0]['orders'][0]['user'] = 'nobody@example.com';
+
+        $this->artisan('orders:import', ['source' => $this->writeJson($import)])
+            ->expectsOutputToContain('restaurants.0.orders.0.user is invalid')
+            ->assertFailed();
+    }
+
+    public function test_undated_orders_come_before_the_earliest_dated_order_in_file_order(): void
+    {
+        $import = $this->exampleImport();
+        $datedOrder = $import['restaurants'][0]['orders'][1];
+        $datedOrder['ordered_at'] = '2026-10-21T03:16:04Z';
+        $datedOrder['notes'] = 'Dated';
+        $import['restaurants'][0]['orders'][2] = $datedOrder;
+
+        $this->artisan('orders:import', ['source' => $this->writeJson($import)])->assertSuccessful();
+
+        [$first, $second, $dated] = Order::orderBy('id')->get();
+        $this->assertSame('2026-10-21 03:14:04', $first->created_at->utc()->toDateTimeString());
+        $this->assertSame('2026-10-21 03:15:04', $second->created_at->utc()->toDateTimeString());
+        $this->assertSame('2026-10-21 03:16:04', $dated->created_at->utc()->toDateTimeString());
+    }
+
+    public function test_an_order_with_no_items_is_imported(): void
+    {
+        $import = $this->exampleImport();
+        $import['restaurants'][0]['orders'][1]['items'] = [];
+
+        $this->artisan('orders:import', ['source' => $this->writeJson($import)])->assertSuccessful();
+
+        $this->assertCount(0, Order::orderBy('id')->get()[1]->items);
+    }
+
     /**
      * @return array{restaurants: list<array<string, mixed>>}
      */
