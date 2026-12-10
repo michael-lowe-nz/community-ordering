@@ -62,7 +62,7 @@ export default function MenuBuilder({ restaurant, order, catalog, urls }) {
     const editKeyRef = useRef(editKey);
     editKeyRef.current = editKey;
 
-    const { snap, setSnap } = useBottomSheet({
+    const { snap, setSnap, isSidePanel } = useBottomSheet({
         appRef, dockRef, grabRef, chipsRef, listRef, inputRef, atBottomRef,
         onCollapse: () => setVariantFor(null),
     });
@@ -161,6 +161,9 @@ export default function MenuBuilder({ restaurant, order, catalog, urls }) {
     const removeRowRef = useRef(removeRow);
     removeRowRef.current = removeRow;
 
+    // on a phone, dismiss the keyboard after adding; beside the list, keep typing
+    const doneTyping = () => { if (!isSidePanel) inputRef.current.blur(); };
+
     const toggleTag = (t) => {
         if (!t) setSel([]);
         else setSel((s) => (s.includes(t) ? s.filter((x) => x !== t) : s.concat(t)));
@@ -177,6 +180,13 @@ export default function MenuBuilder({ restaurant, order, catalog, urls }) {
     };
 
     // ---- effects -----------------------------------------------------------
+    // with the side panel there is no keyboard to cover the list, so a new
+    // order starts ready to type
+    useEffect(() => {
+        if (isSidePanel && isNew) inputRef.current.focus();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
     // a fresh filter or search starts the chips from the beginning
     const firstChips = useRef(true);
     useLayoutEffect(() => {
@@ -332,7 +342,7 @@ export default function MenuBuilder({ restaurant, order, catalog, urls }) {
             </header>
 
             <main className="list" ref={listRef}>
-                {!n && <div className="empty">Nothing yet. Tap a suggestion below, or type a dish and press enter.</div>}
+                {!n && <div className="empty">Nothing yet. Pick a suggestion, or type a dish and press enter.</div>}
                 {lines.map((o) => {
                     const item = itemOf(o.name), editing = editKey === o.key;
                     const isLast = o.qty - stepOf(item) <= 0.0001;
@@ -363,13 +373,13 @@ export default function MenuBuilder({ restaurant, order, catalog, urls }) {
                 })}
             </main>
 
-            <div className="dock" ref={dockRef} data-snap={snap}>
+            <section className="dock" ref={dockRef} data-snap={snap} aria-label="Add dishes">
                 {variantFor && (
                     <div className="vp" ref={vpRef}>
                         <div className="vt">{variantFor.name}</div>
                         <div className="vw">
                             {variantFor.variants.map((x) => (
-                                <button key={x} className="chip" type="button" onClick={() => { add(variantFor.name, x); inputRef.current.blur(); }}>{x}</button>
+                                <button key={x} className="chip" type="button" onClick={() => { add(variantFor.name, x); doneTyping(); }}>{x}</button>
                             ))}
                         </div>
                     </div>
@@ -387,7 +397,7 @@ export default function MenuBuilder({ restaurant, order, catalog, urls }) {
 
                 <div className={'chips' + (v ? ' one' : '')} ref={chipsRef}>
                     {showAddPrompt && (
-                        <button className="chip p" type="button" onClick={() => { add(query); inputRef.current.blur(); }}>Add “{titleCase(query)}”</button>
+                        <button className="chip p" type="button" onClick={() => { add(query); doneTyping(); }}>Add “{titleCase(query)}”</button>
                     )}
                     {!v && !chipItems.length && <span className="none">No dishes yet. Type one below to add it.</span>}
                     {chipItems.map((it) => {
@@ -398,7 +408,7 @@ export default function MenuBuilder({ restaurant, order, catalog, urls }) {
                                 className={'chip' + (c ? ' on' : '')}
                                 type="button"
                                 aria-label={c ? it.name + ', ' + c + ' in order' : undefined}
-                                onClick={() => { add(it.name); inputRef.current.blur(); }}
+                                onClick={() => { add(it.name); doneTyping(); }}
                             >
                                 {it.name}
                                 {it.variants && <span className="cv"> ▾</span>}
@@ -421,7 +431,7 @@ export default function MenuBuilder({ restaurant, order, catalog, urls }) {
                         onChange={(e) => { setVariantFor(null); setQuery(e.target.value); }}
                         onFocus={() => { if (snap === PEEK) setSnap(DEFAULT); }}
                         onKeyDown={(e) => {
-                            if (e.key === 'Enter') { e.preventDefault(); add(query); e.currentTarget.blur(); }
+                            if (e.key === 'Enter') { e.preventDefault(); add(query); doneTyping(); }
                             else if (e.key === 'Escape') setQuery('');
                         }}
                     />
@@ -429,7 +439,7 @@ export default function MenuBuilder({ restaurant, order, catalog, urls }) {
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5" /><path d="M5.5 11.5L12 5l6.5 6.5" /></svg>
                     </button>
                 </div>
-            </div>
+            </section>
         </div>
     );
 }
