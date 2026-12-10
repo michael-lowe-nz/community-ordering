@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Carbon\Carbon;
 use Database\Factories\OrderFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -26,12 +27,14 @@ class Order extends Model
         'verdict',
         'attendees',
         'attendee_notes',
+        'history_position',
     ];
 
     protected $casts = [
         'participant_count' => 'integer',
         'ordered_at' => 'datetime',
         'attendees' => 'array',
+        'history_position' => 'integer',
     ];
 
     /**
@@ -128,6 +131,38 @@ class Order extends Model
     }
 
     /**
+     * Whether this is a past order with no known date, placed in its
+     * restaurant's history by position instead.
+     */
+    public function isUndated(): bool
+    {
+        return $this->history_position !== null;
+    }
+
+    /**
+     * Newest first: dated orders by when they were ordered, then undated past
+     * orders by their place in the history.
+     *
+     * @param  Builder<Order>  $query
+     */
+    public function scopeMostRecentFirst(Builder $query): void
+    {
+        $query->orderByRaw('history_position is not null')
+            ->orderByRaw('coalesce(ordered_at, created_at) desc')
+            ->orderByDesc('history_position')
+            ->orderByDesc('id');
+    }
+
+    /**
+     * The title shown when the order has none: the day and time of day it was
+     * ordered (e.g. "Tuesday night"), or "Past order" when that isn't known.
+     */
+    public function getFallbackTitleAttribute(): string
+    {
+        return $this->isUndated() ? 'Past order' : self::defaultTitle($this->ordered_at ?? $this->created_at);
+    }
+
+    /**
      * Get the order title, falling back to the day and time of day it was ordered
      * (e.g. "Tuesday night").
      */
@@ -135,7 +170,7 @@ class Order extends Model
     {
         $content = trim((string) ($this->content ?? ''));
 
-        return $content !== '' ? $content : self::defaultTitle($this->ordered_at ?? $this->created_at);
+        return $content !== '' ? $content : $this->fallback_title;
     }
 
     /**

@@ -64,7 +64,7 @@ class ImportOrderNotesTest extends TestCase
         $this->assertSame('Could do one less', $second->notes);
         $this->assertSame(12.0, $second->items->sole()->quantity);
 
-        $this->assertTrue($second->created_at->greaterThan($first->created_at), 'Later orders in the file should be newer.');
+        $this->assertSame([1, 2], [$first->history_position, $second->history_position], 'Undated orders keep the file order, oldest first.');
     }
 
     public function test_it_matches_an_existing_restaurant_and_dishes_and_updates_them(): void
@@ -276,7 +276,7 @@ class ImportOrderNotesTest extends TestCase
             ->assertFailed();
     }
 
-    public function test_undated_orders_come_before_the_earliest_dated_order_in_file_order(): void
+    public function test_undated_orders_get_history_positions_and_no_date(): void
     {
         $import = $this->exampleImport();
         $datedOrder = $import['restaurants'][0]['orders'][1];
@@ -287,9 +287,33 @@ class ImportOrderNotesTest extends TestCase
         $this->artisan('orders:import', ['source' => $this->writeJson($import)])->assertSuccessful();
 
         [$first, $second, $dated] = Order::orderBy('id')->get();
-        $this->assertSame('2026-10-21 03:14:04', $first->created_at->utc()->toDateTimeString());
-        $this->assertSame('2026-10-21 03:15:04', $second->created_at->utc()->toDateTimeString());
+        $this->assertSame([1, 2, null], [$first->history_position, $second->history_position, $dated->history_position]);
+        $this->assertNull($first->ordered_at);
+        $this->assertNull($second->ordered_at);
+        $this->assertSame('2026-10-21 03:16:04', $dated->ordered_at->utc()->toDateTimeString());
         $this->assertSame('2026-10-21 03:16:04', $dated->created_at->utc()->toDateTimeString());
+    }
+
+    public function test_a_later_file_continues_the_restaurants_history(): void
+    {
+        $this->artisan('orders:import', ['source' => $this->writeJson($this->exampleImport())])->assertSuccessful();
+
+        $import = $this->exampleImport();
+        $import['restaurants'][0]['orders'][0]['notes'] = 'From another note';
+        $this->artisan('orders:import', ['source' => $this->writeJson($import)])
+            ->expectsOutputToContain('1 orders created, 1 already imported')
+            ->assertSuccessful();
+
+        $this->assertSame([1, 2, 3], Order::orderBy('id')->pluck('history_position')->all());
+    }
+
+    public function test_replace_restarts_the_history(): void
+    {
+        $path = $this->writeJson($this->exampleImport());
+        $this->artisan('orders:import', ['source' => $path])->assertSuccessful();
+        $this->artisan('orders:import', ['source' => $path, '--replace' => true])->assertSuccessful();
+
+        $this->assertSame([1, 2], Order::orderBy('id')->pluck('history_position')->all());
     }
 
     public function test_an_order_with_no_items_is_imported(): void

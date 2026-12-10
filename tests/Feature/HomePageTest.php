@@ -42,6 +42,22 @@ class HomePageTest extends TestCase
             ->assertDontSee('Someone else’s order');
     }
 
+    public function test_your_undated_past_orders_are_listed_after_dated_ones_without_a_date(): void
+    {
+        $user = User::factory()->create();
+        $restaurant = Restaurant::factory()->create();
+        $menuItemId = $restaurant->findOrCreateMenuItem('Har Gow')->id;
+        $undated = Order::factory()->for($restaurant)->create(['user_id' => $user->id, 'content' => 'From the old notes', 'ordered_at' => null, 'history_position' => 1]);
+        $dated = Order::factory()->for($restaurant)->create(['user_id' => $user->id, 'content' => 'Friday lunch', 'ordered_at' => '2025-11-14 00:00:00']);
+        foreach ([$undated, $dated] as $order) {
+            $order->items()->create(['menu_item_id' => $menuItemId, 'quantity' => 1]);
+        }
+
+        $this->actingAs($user)->get('/')
+            ->assertOk()
+            ->assertSeeInOrder(['Friday lunch', '14 Nov', 'From the old notes', 'Undated']);
+    }
+
     public function test_guests_do_not_see_a_your_orders_section(): void
     {
         $this->get('/')->assertOk()->assertDontSee('id="your-orders"', false);

@@ -287,7 +287,8 @@ class ImportOrderNotes extends Command
         $created = 0;
         $skipped = 0;
         $users = User::whereIn('email', collect($ordersData)->pluck('user')->filter()->unique())->get()->keyBy('email');
-        $undatedCreatedAt = $this->undatedOrdersStartAt($restaurant, $ordersData);
+        // Undated orders continue the restaurant's history, oldest first.
+        $nextHistoryPosition = (int) $restaurant->orders()->max('history_position') + 1;
 
         foreach (array_values($ordersData) as $index => $orderData) {
             $attributes = [
@@ -322,40 +323,17 @@ class ImportOrderNotes extends Command
                 'ordered_at' => $orderedAt,
             ]);
             $createdAt = $this->parseTime($orderData['created_at'] ?? null) ?? $orderedAt;
-            if (! $createdAt) {
-                $createdAt = $undatedCreatedAt->copy();
-                $undatedCreatedAt->addMinute();
+            if ($createdAt) {
+                $order->created_at = $order->updated_at = $createdAt;
+            } else {
+                $order->history_position = $nextHistoryPosition++;
             }
-            $order->created_at = $order->updated_at = $createdAt;
             $order->save();
             $order->items()->createMany($lines->all());
             $created++;
         }
 
         return [$created, $skipped];
-    }
-
-    /**
-     * Where orders with no date start, one minute apart in the file's order:
-     * just before the restaurant's earliest dated order, so they read as its
-     * oldest history rather than as new orders.
-     *
-     * @param  list<array<string, mixed>>  $ordersData
-     */
-    private function undatedOrdersStartAt(Restaurant $restaurant, array $ordersData): Carbon
-    {
-        $datedTimes = collect($ordersData)
-            ->map(fn (array $orderData): ?Carbon => $this->parseTime($orderData['created_at'] ?? null) ?? $this->parseTime($orderData['ordered_at'] ?? null))
-            ->filter();
-
-        $existingEarliest = $restaurant->orders()->min(DB::raw('COALESCE(ordered_at, created_at)'));
-        if ($existingEarliest) {
-            $datedTimes->push(Carbon::parse($existingEarliest));
-        }
-
-        $undatedCount = collect($ordersData)->filter(fn (array $orderData): bool => empty($orderData['created_at']) && empty($orderData['ordered_at']))->count();
-
-        return ($datedTimes->min() ?? now())->copy()->subMinutes($undatedCount);
     }
 
     /**

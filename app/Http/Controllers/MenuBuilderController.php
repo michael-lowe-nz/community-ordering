@@ -33,7 +33,7 @@ class MenuBuilderController
             'order' => [
                 'id' => $order->id,
                 'title' => (string) ($order->content ?? ''),
-                'defaultTitle' => Order::defaultTitle($order->ordered_at ?? $order->created_at),
+                'defaultTitle' => $order->fallback_title,
                 'people' => $order->participant_count ?: 4,
                 'createdAt' => $order->created_at?->toIso8601String(),
                 'items' => $order->items->filter(fn (OrderItem $item) => $item->menuItem)->map(fn (OrderItem $item) => [
