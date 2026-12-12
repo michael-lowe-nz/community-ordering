@@ -90,7 +90,47 @@ class Order extends Model
     {
         $metres = $this->pizza_metres;
 
-        return $metres > 0 ? rtrim(rtrim(number_format($metres, 2, '.', ''), '0'), '.') : null;
+        return $metres > 0 ? self::trimNumber($metres) : null;
+    }
+
+    /**
+     * Dishes in the order: the summed quantity of every line not sold by the
+     * metre (pizza is counted separately, in metres).
+     */
+    public function getDishCountAttribute(): float
+    {
+        return (float) $this->items
+            ->reject(fn (OrderItem $item): bool => $item->menuItem?->unit === MenuItem::UNIT_METRES)
+            ->sum('quantity');
+    }
+
+    /**
+     * Dishes without trailing zeros (9, 2.5), or null when the order has none.
+     */
+    public function getDisplayDishCountAttribute(): ?string
+    {
+        return $this->dish_count > 0 ? self::trimNumber($this->dish_count) : null;
+    }
+
+    /**
+     * Dishes per person, rounded to one decimal place (1.5), or null when the
+     * party size or dish count isn't known.
+     */
+    public function getDisplayDishesPerPersonAttribute(): ?string
+    {
+        if ($this->dish_count <= 0 || $this->participant_count <= 0) {
+            return null;
+        }
+
+        return self::trimNumber(round($this->dish_count / $this->participant_count, 1));
+    }
+
+    /**
+     * A number without trailing zeros (2, 2.5, 1.75).
+     */
+    private static function trimNumber(float $number): string
+    {
+        return rtrim(rtrim(number_format($number, 2, '.', ''), '0'), '.');
     }
 
     /**

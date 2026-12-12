@@ -94,7 +94,7 @@ class PickleJarSeederTest extends TestCase
 
         $this->get(route('orders.show', $order))
             ->assertOk()
-            ->assertSee('3.5m pizza')
+            ->assertSeeText('3.5m pizza')
             ->assertSee('0.25m each')
             ->assertSee('Homewood')
             ->assertDontSee('Annaleise');

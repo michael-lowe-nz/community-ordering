@@ -26,12 +26,30 @@
                 <p class="receipt-eyebrow">{{ $orderedAt->format('D j M Y') }}</p>
             @endif
             <h2 class="receipt-title">{{ $order->title }}</h2>
-            @if ($order->participant_count > 0)
-                <p class="receipt-subtitle">{{ $order->participant_count }} {{ Str::plural('person', $order->participant_count) }}</p>
-            @endif
-
-            @if ($pizzaMetres)
-                <p class="receipt-metres" data-test="pizza-metres">{{ $pizzaMetres }}m pizza @if ($metresPerPerson)<span class="font-normal text-slate-500">· {{ $metresPerPerson }}m each</span>@endif</p>
+            @if ($order->participant_count > 0 || $order->display_dish_count || $pizzaMetres)
+                <ul class="receipt-stats" data-test="order-stats">
+                    @if ($order->participant_count > 0)
+                        <li class="receipt-stat">
+                            <p><span class="receipt-stat-value">{{ $order->participant_count }}</span> {{ Str::plural('person', $order->participant_count) }}</p>
+                        </li>
+                    @endif
+                    @if ($order->display_dish_count)
+                        <li class="receipt-stat" data-test="dish-count">
+                            <p><span class="receipt-stat-value">{{ $order->display_dish_count }}</span> {{ Str::plural('dish', $order->dish_count == 1 ? 1 : 2) }}</p>
+                            @if ($order->display_dishes_per_person)
+                                <p class="receipt-stat-hint">{{ $order->display_dishes_per_person }} each</p>
+                            @endif
+                        </li>
+                    @endif
+                    @if ($pizzaMetres)
+                        <li class="receipt-stat" data-test="pizza-metres">
+                            <p><span class="receipt-stat-value">{{ $pizzaMetres }}m</span> pizza</p>
+                            @if ($metresPerPerson)
+                                <p class="receipt-stat-hint">{{ $metresPerPerson }}m each</p>
+                            @endif
+                        </li>
+                    @endif
+                </ul>
             @endif
 
             @if ($order->notes && $href)

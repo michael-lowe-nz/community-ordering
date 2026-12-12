@@ -86,7 +86,7 @@
         <div class="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
             @foreach ($this->orders as $order)
                 <div wire:key="order-{{ $order->id }}" class="flex flex-col gap-2">
-                    <x-order-receipt :order="$order" :href="route('orders.show', $order)" :item-limit="6" />
+                    <x-order-card :order="$order" :href="route('orders.show', $order)" />
 
                     @auth
                         <form method="POST" action="{{ route('orders.duplicate', $order) }}" class="flex justify-end">
