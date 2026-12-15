@@ -4,6 +4,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MenuBuilderController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PreviewLoginController;
+use App\Http\Controllers\PwaController;
 use App\Livewire\OrderShow;
 use App\Livewire\RestaurantView;
 use Illuminate\Support\Facades\Route;
@@ -36,6 +37,10 @@ Route::middleware('guest')->group(function () {
     Route::post('/preview-login', [PreviewLoginController::class, 'send'])->middleware('throttle:3,10')->name('preview-login.send');
     Route::get('/preview-login/{token}', [PreviewLoginController::class, 'consume'])->middleware(['signed', 'throttle:10,1'])->name('preview-login.consume');
 });
+
+// Home screen app: its manifest, and the page shown while a sleeping server wakes (see public/sw.js).
+Route::get('/manifest.webmanifest', [PwaController::class, 'manifest'])->name('pwa.manifest');
+Route::get('/waking-up', [PwaController::class, 'wakingUp'])->name('pwa.waking-up');
 
 Route::get('/health-check', function () {
     return response('OK', 200);
