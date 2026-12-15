@@ -7,8 +7,7 @@
                 <div class="shrink-0 flex items-center">
                     <a href="{{ url('/') }}" class="transition hover:opacity-75">
                         <div class="flex items-center">
-                            <div class="flex items-center justify-center w-8 h-8 border border-dashed border-harbour-500 rounded-full mr-2">
-                            </div>
+                            <img src="/icons/icon.svg" alt="" class="w-8 h-8 rounded-lg mr-2">
                             <span class="text-xl font-bold text-slate-900">{{ config('app.name') }}.</span>
                         </div>
                     </a>

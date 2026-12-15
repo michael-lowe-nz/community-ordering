@@ -24,3 +24,16 @@ test('the home page loads with its styles and lists restaurants', async ({ page 
     await expect(page.getByRole('link', { name: restaurantName })).toBeVisible();
     expect(failedAssets).toEqual([]);
 });
+
+test('the app installs to the home screen and its service worker takes over page loads', async ({ page, request }) => {
+    const manifest = await request.get('/manifest.webmanifest');
+    expect(manifest.ok()).toBe(true);
+    expect((await manifest.json()).display).toBe('standalone');
+
+    await page.goto('/');
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.reload();
+
+    expect(await page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+    await expect(page.getByRole('heading', { name: 'Our spots' })).toBeVisible();
+});
