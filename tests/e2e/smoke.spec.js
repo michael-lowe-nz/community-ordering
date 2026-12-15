@@ -20,8 +20,7 @@ test('the home page loads with its styles and lists restaurants', async ({ page 
     await page.goto('/');
     await waitForAlpine(page);
 
-    await expect(page.getByRole('heading', { name: 'find your favourite spots' })).toBeVisible();
-    await page.getByPlaceholder('Search for a spot').fill(restaurantName);
+    await expect(page.getByRole('heading', { name: 'Our spots' })).toBeVisible();
     await expect(page.getByRole('link', { name: restaurantName })).toBeVisible();
     expect(failedAssets).toEqual([]);
 });

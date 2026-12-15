@@ -19,12 +19,11 @@ test('a new user can build an order and see it saved', async ({ page }, testInfo
         await page.getByLabel('Password', { exact: true }).fill('e2e-password-123');
         await page.getByLabel('Confirm Password').fill('e2e-password-123');
         await page.getByRole('button', { name: 'Register' }).click();
-        await expect(page.getByRole('heading', { name: 'find your favourite spots' })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Our spots' })).toBeVisible();
     });
 
     await test.step('open the restaurant and start an order', async () => {
         await waitForAlpine(page);
-        await page.getByPlaceholder('Search for a spot').fill(restaurantName);
         await page.getByRole('link', { name: restaurantName }).first().click();
         await expect(page.getByRole('heading', { name: restaurantName })).toBeVisible();
         await waitForAlpine(page);
