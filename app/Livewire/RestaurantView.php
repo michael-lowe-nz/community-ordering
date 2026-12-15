@@ -24,15 +24,37 @@ class RestaurantView extends Component
     #[Url(except: false)]
     public bool $start = false;
 
+    /** @var array<string, string> How past orders can be sorted, keyed by the `sort` query value. */
+    public const SORTS = [
+        'recent' => 'Newest first',
+        'most_people' => 'Most people',
+        'fewest_people' => 'Fewest people',
+    ];
+
+    /** How past orders are sorted; one of the SORTS keys. */
+    #[Url(except: 'recent')]
+    public string $sort = 'recent';
+
+    public function updatedSort(): void
+    {
+        $this->resetPage();
+    }
+
     /** @return LengthAwarePaginator<int, Order> */
     #[Computed]
     public function orders(): LengthAwarePaginator
     {
-        return $this->restaurant->orders()
+        $query = $this->restaurant->orders()
             ->has('items')
-            ->with(['items.menuItem'])
-            ->mostRecentFirst()
-            ->paginate(12);
+            ->with(['items.menuItem']);
+
+        match (array_key_exists($this->sort, self::SORTS) ? $this->sort : 'recent') {
+            'most_people' => $query->orderByDesc('participant_count'),
+            'fewest_people' => $query->orderByRaw('participant_count = 0')->orderBy('participant_count'),
+            default => null,
+        };
+
+        return $query->mostRecentFirst()->paginate(12);
     }
 
     /**

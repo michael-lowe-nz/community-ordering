@@ -47,7 +47,7 @@ class ColourSchemeTest extends TestCase
 
         $this->get(route('restaurants.view', $restaurant))
             ->assertOk()
-            ->assertSee('bg-harbour-600 px-4 py-3 text-sm font-semibold text-white', false);
+            ->assertSee('rounded-xl bg-harbour-100 px-4 text-sm text-harbour-950', false);
     }
 
     public function test_menu_builder_uses_the_harbour_accent(): void

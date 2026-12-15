@@ -259,7 +259,7 @@ class RestaurantAndOrderPagesTest extends TestCase
             ->assertSeeText('1.5m pizza');
     }
 
-    public function test_order_cards_list_the_first_eight_dishes_and_count_the_rest(): void
+    public function test_order_cards_summarise_the_first_eight_dishes_and_list_them_all_when_opened(): void
     {
         $restaurant = Restaurant::factory()->create();
         $menu = Menu::factory()->for($restaurant)->create();
@@ -270,9 +270,7 @@ class RestaurantAndOrderPagesTest extends TestCase
         }
 
         Livewire::test(RestaurantView::class, ['restaurant' => $restaurant])
-            ->assertSee('Dish number 8')
-            ->assertDontSee('Dish number 9')
-            ->assertSeeText('+2 more')
+            ->assertSeeInOrder(['Dish number 8', '+2 more', 'Dish number 9', 'Dish number 10'])
             ->assertSeeText('10 dishes');
     }
 
@@ -326,5 +324,36 @@ class RestaurantAndOrderPagesTest extends TestCase
             ->test(OrderShow::class, ['order' => $order])
             ->assertSeeHtml('id="order-notes"')
             ->assertSeeHtml('bg-white text-base text-zinc-900 focus:border-zinc-500 focus:ring-zinc-300 sm:text-sm');
+    }
+
+    public function test_restaurant_orders_open_in_place_with_reuse_and_full_order_links(): void
+    {
+        $restaurant = Restaurant::factory()->create();
+        $order = Order::factory()->for($restaurant)->create(['participant_count' => 6, 'notes' => 'Two slices left.']);
+        $order->items()->create(['menu_item_id' => $restaurant->findOrCreateMenuItem('Dumplings')->id, 'quantity' => 2]);
+
+        $this->get(route('restaurants.view', $restaurant))
+            ->assertOk()
+            ->assertSee('aria-controls="order-'.$order->id.'-details"', false)
+            ->assertSee('Two slices left.')
+            ->assertSee(route('orders.reuse', $order), false)
+            ->assertSeeText('Full order')
+            ->assertSee(route('orders.show', $order), false);
+    }
+
+    public function test_restaurant_orders_can_be_sorted_by_head_count(): void
+    {
+        $restaurant = Restaurant::factory()->create();
+        $menuItemId = $restaurant->findOrCreateMenuItem('Dumplings')->id;
+        foreach ([['Small lunch', 3], ['Big dinner', 12], ['Unknown size', 0]] as [$title, $people]) {
+            Order::factory()->for($restaurant)->create(['content' => $title, 'participant_count' => $people])
+                ->items()->create(['menu_item_id' => $menuItemId, 'quantity' => 1]);
+        }
+
+        Livewire::test(RestaurantView::class, ['restaurant' => $restaurant])
+            ->set('sort', 'most_people')
+            ->assertSeeInOrder(['Big dinner', 'Small lunch', 'Unknown size'])
+            ->set('sort', 'fewest_people')
+            ->assertSeeInOrder(['Small lunch', 'Big dinner', 'Unknown size']);
     }
 }
