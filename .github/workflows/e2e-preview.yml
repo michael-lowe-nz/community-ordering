@@ -4,7 +4,9 @@ name: E2E (preview)
 # environment, then runs the Playwright tests against it.
 #
 # Needs, in the repository settings:
-#   - secret   LARAVEL_CLOUD_TOKEN          a Laravel Cloud API token
+#   - secret   LARAVEL_CLOUD_TOKEN          a Laravel Cloud API token, as an Actions
+#                                           secret and, for Dependabot's pull requests,
+#                                           as a Dependabot secret too
 #   - variable LARAVEL_CLOUD_APPLICATION    the Cloud application's name or ID
 
 on:
@@ -24,17 +26,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
 
+    # The Cloud token is set only on the steps that call Cloud, so dependency
+    # install scripts (npm ci, Playwright) never see it, which matters most on
+    # Dependabot pull requests.
     env:
-      LARAVEL_CLOUD_TOKEN: ${{ secrets.LARAVEL_CLOUD_TOKEN }}
       LARAVEL_CLOUD_APPLICATION: ${{ vars.LARAVEL_CLOUD_APPLICATION }}
 
     steps:
       - uses: actions/checkout@v5
 
       - name: Check Laravel Cloud settings
+        env:
+          LARAVEL_CLOUD_TOKEN: ${{ secrets.LARAVEL_CLOUD_TOKEN }}
         run: |
           if [ -z "$LARAVEL_CLOUD_TOKEN" ] || [ -z "$LARAVEL_CLOUD_APPLICATION" ]; then
-            echo "::error::Set the LARAVEL_CLOUD_TOKEN secret and LARAVEL_CLOUD_APPLICATION variable in the repository settings."
+            echo "::error::Set the LARAVEL_CLOUD_TOKEN secret and LARAVEL_CLOUD_APPLICATION variable in the repository settings. Dependabot pull requests read secrets from the Dependabot secrets, not the Actions ones."
             exit 1
           fi
 
@@ -50,6 +56,8 @@ jobs:
 
       - name: Wait for the preview deployment of this commit
         id: preview
+        env:
+          LARAVEL_CLOUD_TOKEN: ${{ secrets.LARAVEL_CLOUD_TOKEN }}
         run: .github/scripts/wait-for-preview.sh "$LARAVEL_CLOUD_APPLICATION" "${{ github.event.pull_request.head.sha }}"
 
       - name: Wake the preview and wait until it's healthy
@@ -67,6 +75,7 @@ jobs:
 
       - name: Migrate and seed test data on the preview
         env:
+          LARAVEL_CLOUD_TOKEN: ${{ secrets.LARAVEL_CLOUD_TOKEN }}
           PREVIEW_ENV_ID: ${{ steps.preview.outputs.env_id }}
         run: |
           cloud command:run "$PREVIEW_ENV_ID" --cmd='php artisan migrate --force' -n
