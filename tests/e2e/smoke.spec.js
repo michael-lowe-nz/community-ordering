@@ -9,13 +9,6 @@ test('the app reports healthy, including its database', async ({ request }) => {
     expect(response.status()).toBe(200);
 });
 
-// TEMPORARY: deliberately failing, to check a red e2e run blocks the merge. Remove before merging.
-test('deliberately failing check (temporary)', async ({ page }) => {
-    await page.goto('/');
-
-    await expect(page.getByRole('heading', { name: 'This heading does not exist' })).toBeVisible({ timeout: 2_000 });
-});
-
 test('the home page loads with its styles and lists restaurants', async ({ page }) => {
     const failedAssets = [];
     page.on('response', (response) => {
