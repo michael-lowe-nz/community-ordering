@@ -3,6 +3,10 @@ name: E2E (preview)
 # Waits for Laravel Cloud to deploy this pull request's commit to its preview
 # environment, then runs the Playwright tests against it.
 #
+# The preview migrates and seeds itself when it deploys (its deploy command and
+# the preview automation's), so this job only reads from Laravel Cloud: the token
+# needs no permission to run commands.
+#
 # Needs, in the repository settings:
 #   - secret   LARAVEL_CLOUD_TOKEN          a Laravel Cloud API token, as an Actions
 #                                           secret and, for Dependabot's pull requests,
@@ -72,14 +76,6 @@ jobs:
           done
           echo "::error::$PREVIEW_URL/up never returned 200"
           exit 1
-
-      - name: Migrate and seed test data on the preview
-        env:
-          LARAVEL_CLOUD_TOKEN: ${{ secrets.LARAVEL_CLOUD_TOKEN }}
-          PREVIEW_ENV_ID: ${{ steps.preview.outputs.env_id }}
-        run: |
-          cloud command:run "$PREVIEW_ENV_ID" --cmd='php artisan migrate --force' -n
-          cloud command:run "$PREVIEW_ENV_ID" --cmd='php artisan db:seed --class=KcCafeMenuSeeder --force' -n
 
       - uses: actions/setup-node@v5
         with:
