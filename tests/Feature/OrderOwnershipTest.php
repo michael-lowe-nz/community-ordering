@@ -31,6 +31,54 @@ class OrderOwnershipTest extends TestCase
         return [$order, $dish, $owner];
     }
 
+    public function test_the_owner_can_delete_an_order_and_its_dishes(): void
+    {
+        [$order, $dish, $owner] = $this->ownedOrderWithADish();
+        $kept = Order::factory()->for($order->restaurant)->create(['user_id' => $owner->id]);
+
+        $this->actingAs($owner)->get(route('orders.show', $order))->assertSee('data-test="delete-order"', false);
+
+        Livewire::actingAs($owner)
+            ->test(OrderShow::class, ['order' => $order])
+            ->call('delete')
+            ->assertRedirect(route('restaurants.view', $order->restaurant));
+
+        $this->assertModelMissing($order);
+        $this->assertDatabaseMissing('order_items', ['order_id' => $order->id]);
+        $this->assertModelExists($dish);
+        $this->assertModelExists($kept);
+    }
+
+    public function test_nobody_else_can_delete_an_order(): void
+    {
+        [$order] = $this->ownedOrderWithADish();
+
+        $this->get(route('orders.show', $order))->assertDontSee('data-test="delete-order"', false);
+        Livewire::test(OrderShow::class, ['order' => $order])->call('delete')->assertForbidden();
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('orders.show', $order))
+            ->assertDontSee('data-test="delete-order"', false);
+        Livewire::test(OrderShow::class, ['order' => $order])->call('delete')->assertForbidden();
+
+        $this->assertModelExists($order);
+    }
+
+    public function test_empty_orders_can_be_deleted_from_home(): void
+    {
+        [$order, , $owner] = $this->ownedOrderWithADish();
+        $empty = Order::factory()->for($order->restaurant)->create(['user_id' => $owner->id]);
+
+        $this->actingAs($owner)->get('/')
+            ->assertSee('action="'.route('orders.discard', $empty).'"', false)
+            ->assertDontSee('action="'.route('orders.discard', $order).'"', false);
+
+        $this->delete(route('orders.discard', $empty))->assertRedirect(route('home').'#your-orders');
+
+        $this->assertModelMissing($empty);
+        $this->assertModelExists($order);
+    }
+
     public function test_only_the_owner_can_open_or_save_an_order_in_the_builder(): void
     {
         [$order, $dish, $owner] = $this->ownedOrderWithADish();

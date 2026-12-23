@@ -81,14 +81,17 @@ class OrderController
 
     /**
      * Throw away a new order that was left without any dishes.
-     * Orders that have dishes are kept.
+     * Orders that have dishes are kept. The menu builder asks as JSON; home's
+     * "Delete" on an empty order is a form, so it goes back there.
      */
-    public function discard(Order $order): Response
+    public function discard(Request $request, Order $order): Response|RedirectResponse
     {
         if ($order->items()->doesntExist()) {
             $order->delete();
         }
 
-        return response()->noContent();
+        return $request->expectsJson()
+            ? response()->noContent()
+            : redirect()->to(route('home').'#your-orders');
     }
 }

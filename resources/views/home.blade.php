@@ -123,18 +123,27 @@
                         <h2 id="your-orders-heading" class="mb-2 font-semibold">Your orders</h2>
                         <div class="border-b border-zinc-200">
                             @foreach ($yourOrders as $yourOrder)
-                                <a
-                                    href="{{ $yourOrder->items_count > 0 ? route('orders.show', $yourOrder) : route('orders.build', $yourOrder) }}"
-                                    class="flex items-center justify-between gap-3 border-t border-zinc-200 py-3 hover:underline"
-                                >
-                                    <div class="min-w-0">
-                                        <div class="truncate font-semibold">{{ $yourOrder->title }}</div>
-                                        <div class="mt-0.5 truncate text-sm text-zinc-500">{{ $yourOrder->restaurant->name }} · {{ $yourOrder->items_count }} {{ Str::plural('dish', $yourOrder->items_count) }}</div>
-                                    </div>
-                                    <span class="shrink-0 text-sm text-zinc-500">
-                                        {{ match (true) { $yourOrder->items_count === 0 => 'Empty', $yourOrder->isUndated() => 'Undated', default => \App\Models\Order::inDisplayTimezone($yourOrder->ordered_at ?? $yourOrder->created_at)?->format('j M') } }}
-                                    </span>
-                                </a>
+                                <div class="flex items-center gap-3 border-t border-zinc-200">
+                                    <a
+                                        href="{{ $yourOrder->items_count > 0 ? route('orders.show', $yourOrder) : route('orders.build', $yourOrder) }}"
+                                        class="flex min-w-0 flex-1 items-center justify-between gap-3 py-3 hover:underline"
+                                    >
+                                        <div class="min-w-0">
+                                            <div class="truncate font-semibold">{{ $yourOrder->title }}</div>
+                                            <div class="mt-0.5 truncate text-sm text-zinc-500">{{ $yourOrder->restaurant->name }} · {{ $yourOrder->items_count }} {{ Str::plural('dish', $yourOrder->items_count) }}</div>
+                                        </div>
+                                        <span class="shrink-0 text-sm text-zinc-500">
+                                            {{ match (true) { $yourOrder->items_count === 0 => 'Empty', $yourOrder->isUndated() => 'Undated', default => \App\Models\Order::inDisplayTimezone($yourOrder->ordered_at ?? $yourOrder->created_at)?->format('j M') } }}
+                                        </span>
+                                    </a>
+                                    @if ($yourOrder->items_count === 0)
+                                        <form method="POST" action="{{ route('orders.discard', $yourOrder) }}">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" aria-label="Delete empty order {{ $yourOrder->title }}" class="h-11 cursor-pointer text-sm text-red-600 underline underline-offset-4 hover:no-underline">Delete</button>
+                                        </form>
+                                    @endif
+                                </div>
                             @endforeach
                         </div>
                     </section>

@@ -126,4 +126,13 @@
             <a href="{{ route('orders.reuse', $order) }}" class="inline-flex flex-1 items-center justify-center rounded-lg bg-ink-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-ink-700">Log in to reuse this order</a>
         @endauth
     </div>
+
+    @if ($this->canEdit)
+        <div x-data="{ asking: false }" class="flex min-h-11 flex-wrap items-center gap-x-2 text-sm" data-test="delete-order">
+            <button type="button" x-show="! asking" x-on:click="asking = true; $nextTick(() => $refs.keep.focus())" class="h-11 cursor-pointer text-red-600 underline underline-offset-4 hover:no-underline">Delete order</button>
+            <span x-show="asking" x-cloak class="me-auto">Delete for good?</span>
+            <button type="button" x-show="asking" x-cloak x-ref="keep" x-on:click="asking = false" class="h-11 cursor-pointer px-2 font-semibold underline-offset-4 hover:underline">Keep it</button>
+            <button type="button" x-show="asking" x-cloak wire:click="delete" wire:loading.attr="disabled" class="h-11 cursor-pointer bg-red-600 px-4 font-semibold text-white hover:bg-red-700">Delete</button>
+        </div>
+    @endif
 </div>

@@ -77,6 +77,17 @@ class OrderShow extends Component
         ]);
     }
 
+    /** Delete the order and its dishes for good; the menu they came from is left alone. */
+    public function delete(): void
+    {
+        Gate::authorize('update', $this->order);
+
+        $restaurant = $this->order->restaurant;
+        $this->order->delete();
+
+        $this->redirectRoute('restaurants.view', $restaurant);
+    }
+
     public function render(): View
     {
         return view('livewire.order-show');

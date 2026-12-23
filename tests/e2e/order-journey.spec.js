@@ -72,4 +72,15 @@ test('a new user can build an order and see it saved', async ({ page }, testInfo
         await expect(page.getByText(dishName)).toBeVisible();
         await expect(page.getByText('5 people')).toBeVisible();
     });
+
+    await test.step('delete the order, after confirming', async () => {
+        const orderUrl = page.url();
+        await waitForAlpine(page);
+        await page.getByRole('button', { name: 'Delete order' }).click();
+        await page.getByRole('button', { name: 'Keep it' }).click();
+        await page.getByRole('button', { name: 'Delete order' }).click();
+        await page.getByRole('button', { name: 'Delete', exact: true }).click();
+        await expect(page.getByRole('heading', { name: restaurantName })).toBeVisible();
+        expect((await page.request.get(orderUrl)).status()).toBe(404);
+    });
 });
