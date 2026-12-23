@@ -72,7 +72,7 @@ class StartingAndReusingOrdersTest extends TestCase
             ->assertSee('Your last order here')
             ->assertSee('Latest one · 1 dish')
             ->assertSee(route('orders.duplicate', $latest), false)
-            ->assertSee('people: 7', false);
+            ->assertDontSee('How many people?');
     }
 
     public function test_the_start_sheet_only_offers_a_blank_order_the_first_time(): void

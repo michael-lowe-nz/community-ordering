@@ -10,7 +10,7 @@
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
+        <link href="https://fonts.bunny.net/css?family=ibm-plex-mono:400,600&display=swap" rel="stylesheet" />
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -31,34 +31,34 @@
 
                     <div>
                         <x-label for="name" value="{{ __('Name') }}" class="text-slate-700 font-medium" />
-                        <x-input id="name" class="block mt-1 w-full border-slate-300 focus:border-zinc-400 focus:ring-harbour-400 rounded-md shadow-sm" type="text" name="name" :value="old('name')" required autofocus autocomplete="name" />
+                        <x-input id="name" class="block mt-1 w-full border-slate-300 focus:border-zinc-400 focus:ring-ink-400 rounded-md shadow-sm" type="text" name="name" :value="old('name')" required autofocus autocomplete="name" />
                     </div>
 
                     <div class="mt-4">
                         <x-label for="email" value="{{ __('Email') }}" class="text-slate-700 font-medium" />
-                        <x-input id="email" class="block mt-1 w-full border-slate-300 focus:border-zinc-400 focus:ring-harbour-400 rounded-md shadow-sm" type="email" name="email" :value="old('email')" required autocomplete="username" />
+                        <x-input id="email" class="block mt-1 w-full border-slate-300 focus:border-zinc-400 focus:ring-ink-400 rounded-md shadow-sm" type="email" name="email" :value="old('email')" required autocomplete="username" />
                     </div>
 
                     <div class="mt-4">
                         <x-label for="password" value="{{ __('Password') }}" class="text-slate-700 font-medium" />
-                        <x-input id="password" class="block mt-1 w-full border-slate-300 focus:border-zinc-400 focus:ring-harbour-400 rounded-md shadow-sm" type="password" name="password" required autocomplete="new-password" />
+                        <x-input id="password" class="block mt-1 w-full border-slate-300 focus:border-zinc-400 focus:ring-ink-400 rounded-md shadow-sm" type="password" name="password" required autocomplete="new-password" />
                     </div>
 
                     <div class="mt-4">
                         <x-label for="password_confirmation" value="{{ __('Confirm Password') }}" class="text-slate-700 font-medium" />
-                        <x-input id="password_confirmation" class="block mt-1 w-full border-slate-300 focus:border-zinc-400 focus:ring-harbour-400 rounded-md shadow-sm" type="password" name="password_confirmation" required autocomplete="new-password" />
+                        <x-input id="password_confirmation" class="block mt-1 w-full border-slate-300 focus:border-zinc-400 focus:ring-ink-400 rounded-md shadow-sm" type="password" name="password_confirmation" required autocomplete="new-password" />
                     </div>
 
                     @if (Laravel\Jetstream\Jetstream::hasTermsAndPrivacyPolicyFeature())
                         <div class="mt-4">
                             <x-label for="terms">
                                 <div class="flex items-center">
-                                    <x-checkbox name="terms" id="terms" required class="text-zinc-900 focus:ring-harbour-400" />
+                                    <x-checkbox name="terms" id="terms" required class="text-zinc-900 focus:ring-ink-400" />
 
                                     <div class="ms-2">
                                         {!! __('I agree to the :terms_of_service and :privacy_policy', [
-                                                'terms_of_service' => '<a target="_blank" href="'.route('terms.show').'" class="underline text-sm text-harbour-700 hover:text-harbour-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-harbour-400">'.__('Terms of Service').'</a>',
-                                                'privacy_policy' => '<a target="_blank" href="'.route('policy.show').'" class="underline text-sm text-harbour-700 hover:text-harbour-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-harbour-400">'.__('Privacy Policy').'</a>',
+                                                'terms_of_service' => '<a target="_blank" href="'.route('terms.show').'" class="underline text-sm text-ink-700 hover:text-ink-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ink-400">'.__('Terms of Service').'</a>',
+                                                'privacy_policy' => '<a target="_blank" href="'.route('policy.show').'" class="underline text-sm text-ink-700 hover:text-ink-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ink-400">'.__('Privacy Policy').'</a>',
                                         ]) !!}
                                     </div>
                                 </div>
@@ -67,11 +67,11 @@
                     @endif
 
                     <div class="flex items-center justify-between mt-6">
-                        <a class="underline text-sm text-harbour-700 hover:text-harbour-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-harbour-400" href="{{ route('login') }}">
+                        <a class="underline text-sm text-ink-700 hover:text-ink-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ink-400" href="{{ route('login') }}">
                             {{ __('Already registered?') }}
                         </a>
 
-                        <button type="submit" class="inline-flex items-center px-4 py-2 bg-harbour-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-harbour-700 focus:bg-harbour-700 active:bg-harbour-800 focus:outline-none focus:ring-2 focus:ring-harbour-400 focus:ring-offset-2 transition ease-in-out duration-150">
+                        <button type="submit" class="inline-flex items-center px-4 py-2 bg-ink-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-ink-700 focus:bg-ink-700 active:bg-ink-800 focus:outline-none focus:ring-2 focus:ring-ink-400 focus:ring-offset-2 transition ease-in-out duration-150">
                             {{ __('Register') }}
                         </button>
                     </div>

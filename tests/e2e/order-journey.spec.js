@@ -19,7 +19,7 @@ test('a new user can build an order and see it saved', async ({ page }, testInfo
         await page.getByLabel('Password', { exact: true }).fill('e2e-password-123');
         await page.getByLabel('Confirm Password').fill('e2e-password-123');
         await page.getByRole('button', { name: 'Register' }).click();
-        await expect(page.getByRole('heading', { name: 'Our spots' })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'What we ordered' })).toBeVisible();
     });
 
     await test.step('open the restaurant and start an order', async () => {
@@ -34,7 +34,7 @@ test('a new user can build an order and see it saved', async ({ page }, testInfo
         await startSheet.getByRole('button', { name: /Blank order/ }).click();
     });
 
-    await test.step('add a dish and a person in the menu builder', async () => {
+    await test.step('add a dish in the menu builder', async () => {
         await expect(page.getByRole('textbox', { name: 'Order name' })).toBeVisible();
 
         // on desktop the add panel is a side panel beside the order, not a bottom sheet
@@ -48,12 +48,11 @@ test('a new user can build an order and see it saved', async ({ page }, testInfo
         }
 
         const dishInput = page.getByRole('textbox', { name: 'Add a dish' });
-        await dishInput.fill(dishName);
+        await dishInput.fill(`2 ${dishName}`);
         await dishInput.press('Enter');
-        await page.getByRole('button', { name: 'More people' }).click();
 
         await expect(page.locator('.row').filter({ hasText: dishName })).toBeVisible();
-        await expect(page.getByText('5 people')).toBeVisible();
+        await expect(page.locator('.row').filter({ hasText: dishName })).toContainText('2×');
         await expect(page.getByRole('status')).toHaveText('Saved');
     });
 
@@ -61,11 +60,20 @@ test('a new user can build an order and see it saved', async ({ page }, testInfo
         await page.getByRole('link', { name: 'Done' }).click();
         await expect(page).toHaveURL(/\/orders\/\d+(\?.*)?$/);
         await expect(page.getByText(dishName)).toBeVisible();
+    });
+
+    await test.step('say how many it was for and whether it was enough', async () => {
+        await waitForAlpine(page);
+        await page.getByLabel('How many people?').fill('5');
+        await page.getByLabel('How many people?').press('Tab');
         await expect(page.getByText('5 people')).toBeVisible();
+        await page.getByRole('button', { name: 'just right' }).click();
+        await expect(page.getByRole('button', { name: 'just right' })).toHaveAttribute('aria-pressed', 'true');
     });
 
     await test.step('the order survives a reload', async () => {
         await page.reload();
         await expect(page.getByText(dishName)).toBeVisible();
+        await expect(page.getByText('5 people')).toBeVisible();
     });
 });

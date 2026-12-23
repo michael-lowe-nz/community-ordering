@@ -52,4 +52,15 @@ class OrderItem extends Model
     {
         return rtrim(rtrim(number_format($this->quantity, 2, '.', ''), '0'), '.');
     }
+
+    /**
+     * Quantity with its unit: "0.5m", "0.5kg", "10pcs", or "2×" for dishes
+     * counted one by one.
+     */
+    public function getQuantityLabelAttribute(): string
+    {
+        $unit = $this->menuItem?->unit;
+
+        return $this->display_quantity.(in_array($unit, [MenuItem::UNIT_METRES, 'kg', 'pcs'], true) ? $unit : '×');
+    }
 }

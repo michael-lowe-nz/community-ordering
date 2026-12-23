@@ -38,7 +38,7 @@ class MenuBuilderTest extends TestCase
         $this->post(route('restaurants.orders.store', $restaurant))->assertRedirect(route('login'));
         $this->post(route('orders.duplicate', $order))->assertRedirect(route('login'));
         $this->get(route('orders.build', $order))->assertRedirect(route('login'));
-        $this->putJson(route('orders.build.sync', $order), ['people' => 2, 'items' => []])->assertUnauthorized();
+        $this->putJson(route('orders.build.sync', $order), ['items' => []])->assertUnauthorized();
 
         $this->assertSame(1, Order::count());
         $this->assertSame(2.0, $order->items()->sole()->quantity);
@@ -70,7 +70,7 @@ class MenuBuilderTest extends TestCase
         $copy = Order::whereKeyNot($original->id)->sole();
         $response->assertRedirect(route('orders.build', $copy));
         $this->assertSame($user->id, $copy->user_id);
-        $this->assertSame(6, $copy->participant_count);
+        $this->assertSame(0, $copy->participant_count, 'the head count is asked for afterwards');
         $this->assertSame(
             [['Roast Duck', null, 1.5], ['Mapo Tofu', 'Hot', 2.0]],
             $copy->items->map(fn ($item) => [$item->name, $item->variant, $item->quantity])->all(),
@@ -104,7 +104,6 @@ class MenuBuilderTest extends TestCase
         $old = $order->items()->create(['menu_item_id' => $tofu->id, 'quantity' => 9]);
 
         $this->actingAs($owner)->putJson(route('orders.build.sync', $order), [
-            'people' => 6,
             'items' => [
                 ['menuItemId' => $duck->id, 'name' => 'Roast Duck', 'variant' => '', 'qty' => 1.5],
                 ['menuItemId' => $tofu->id, 'name' => 'Mapo Tofu', 'variant' => '', 'qty' => 2],
@@ -113,7 +112,6 @@ class MenuBuilderTest extends TestCase
         ])->assertOk()->assertJson(['saved' => true, 'count' => 3]);
 
         $order->refresh();
-        $this->assertSame(6, $order->participant_count);
         $this->assertSame(['Roast Duck', 'Mapo Tofu', 'Spring Rolls'], $order->items->pluck('name')->all());
         $this->assertSame(1.5, $order->items->first()->quantity);
         $this->assertSame('1.5', $order->items->first()->display_quantity);
@@ -127,7 +125,6 @@ class MenuBuilderTest extends TestCase
         $order = $restaurant->orders()->create(['user_id' => $owner->id]);
 
         $this->actingAs($owner)->putJson(route('orders.build.sync', $order), [
-            'people' => 4,
             'items' => [
                 ['menuItemId' => $tofu->id, 'name' => 'Mapo Tofu', 'variant' => 'Mild', 'qty' => 1],
                 ['menuItemId' => $tofu->id, 'name' => 'Mapo Tofu', 'variant' => 'Hot', 'qty' => 1],
@@ -145,7 +142,6 @@ class MenuBuilderTest extends TestCase
         $order = $restaurant->orders()->create(['user_id' => $owner->id]);
 
         $this->actingAs($owner)->putJson(route('orders.build.sync', $order), [
-            'people' => 4,
             'items' => [['menuItemId' => $foreign->id, 'name' => $foreign->name, 'variant' => '', 'qty' => 1]],
         ])->assertUnprocessable()->assertJsonValidationErrors('items');
     }
@@ -157,7 +153,7 @@ class MenuBuilderTest extends TestCase
         $order = $restaurant->orders()->create(['user_id' => $owner->id]);
         $order->items()->create(['menu_item_id' => $tofu->id, 'quantity' => 1]);
 
-        $this->actingAs($owner)->putJson(route('orders.build.sync', $order), ['people' => 2, 'items' => []])
+        $this->actingAs($owner)->putJson(route('orders.build.sync', $order), ['items' => []])
             ->assertOk();
 
         $this->assertSame(0, $order->items()->count());
@@ -168,7 +164,7 @@ class MenuBuilderTest extends TestCase
         [$restaurant] = $this->restaurantWithMenu();
         $owner = User::factory()->create();
         $order = $restaurant->orders()->create(['user_id' => $owner->id]);
-        $payload = ['people' => 4, 'items' => [
+        $payload = ['items' => [
             ['menuItemId' => null, 'name' => 'Prawn Crackers', 'variant' => '', 'qty' => 1, 'tags' => ['Seafood']],
         ]];
 

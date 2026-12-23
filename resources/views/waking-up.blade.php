@@ -14,24 +14,24 @@
             align-items: center;
             justify-content: center;
             background: {{ \App\Http\Controllers\PwaController::BACKGROUND_COLOUR }};
-            color: #0f172a;
-            font-family: Figtree, ui-sans-serif, system-ui, -apple-system, sans-serif;
+            color: #17191c;
+            font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
             text-align: center;
             padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom);
             box-sizing: border-box;
         }
-        main { max-width: 20rem; }
-        .icon { width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 8px 24px rgb(40 57 78 / 0.18); }
+        main { max-width: 22rem; }
+        .icon { width: 96px; height: 96px;  }
         h1 { margin: 24px 0 4px; font-size: 1.25rem; font-weight: 700; }
-        p { margin: 0; color: #64748b; font-size: 0.95rem; line-height: 1.4; }
+        p { margin: 0; color: #5f656d; font-size: 0.95rem; line-height: 1.4; }
         .dots { display: inline-flex; gap: 6px; margin-top: 20px; }
-        .dots span { width: 8px; height: 8px; border-radius: 50%; background: #3d5f86; animation: pulse 1.2s infinite ease-in-out; }
+        .dots span { width: 8px; height: 8px; background: #17191c; animation: pulse 1.2s infinite ease-in-out; }
         .dots span:nth-child(2) { animation-delay: 0.2s; }
         .dots span:nth-child(3) { animation-delay: 0.4s; }
         @keyframes pulse { 0%, 80%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
         button {
-            margin-top: 20px; padding: 10px 20px; border: 0; border-radius: 8px;
-            background: #3d5f86; color: #fff; font: inherit; font-weight: 600;
+            margin-top: 20px; padding: 10px 20px; border: 0; border-radius: 0;
+            background: #17191c; color: #fff; font: inherit; font-weight: 600;
         }
         [hidden] { display: none !important; }
     </style>

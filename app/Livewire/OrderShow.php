@@ -18,6 +18,9 @@ class OrderShow extends Component
 
     public string $notes = '';
 
+    /** How many people the order was for, or null when nobody has said yet. */
+    public ?int $people = null;
+
     /** Set when arriving from the builder's Done button. */
     #[Url(except: false)]
     public bool $saved = false;
@@ -30,6 +33,7 @@ class OrderShow extends Component
     {
         $this->order = $order->load(['restaurant', 'items.menuItem']);
         $this->notes = (string) $order->notes;
+        $this->people = $order->participant_count ?: null;
     }
 
     #[Computed]
@@ -47,6 +51,30 @@ class OrderShow extends Component
         $this->order->update(['notes' => trim((string) $validated['notes']) ?: null]);
         $this->notes = (string) $this->order->notes;
         $this->dispatch('notes-saved');
+    }
+
+    public function savePeople(?int $people): void
+    {
+        Gate::authorize('update', $this->order);
+
+        $this->people = $people;
+        $this->validate(['people' => ['nullable', 'integer', 'min:1', 'max:99']]);
+
+        $this->order->update(['participant_count' => $this->people ?? 0]);
+    }
+
+    /** Record whether there was enough; choosing the same answer again clears it. */
+    public function saveVerdict(string $verdict): void
+    {
+        Gate::authorize('update', $this->order);
+        abort_unless(array_key_exists($verdict, Order::VERDICTS), 422);
+
+        $cleared = $this->order->verdict === $verdict;
+
+        $this->order->update([
+            'verdict' => $cleared ? 'pending' : $verdict,
+            'verdict_captured_at' => $cleared ? null : now(),
+        ]);
     }
 
     public function render(): View

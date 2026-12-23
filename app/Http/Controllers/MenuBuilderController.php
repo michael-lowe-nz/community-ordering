@@ -34,7 +34,6 @@ class MenuBuilderController
                 'id' => $order->id,
                 'title' => (string) ($order->content ?? ''),
                 'defaultTitle' => $order->fallback_title,
-                'people' => $order->participant_count ?: 4,
                 'createdAt' => $order->created_at?->toIso8601String(),
                 'items' => $order->items->filter(fn (OrderItem $item) => $item->menuItem)->map(fn (OrderItem $item) => [
                     'menuItemId' => $item->menu_item_id,
@@ -55,7 +54,7 @@ class MenuBuilderController
     }
 
     /**
-     * Replace the order's title, lines and head count with what the builder sent.
+     * Replace the order's title and lines with what the builder sent.
      * A blank title falls back to the day and time of day it was ordered.
      * Dishes typed in that aren't on the menu yet are added to it.
      */
@@ -65,7 +64,6 @@ class MenuBuilderController
 
         $data = $request->validate([
             'title' => ['nullable', 'string', 'max:100'],
-            'people' => ['required', 'integer', 'min:1', 'max:99'],
             'items' => ['present', 'array', 'max:200'],
             'items.*.menuItemId' => ['nullable', 'integer'],
             'items.*.name' => ['required', 'string', 'max:255'],
@@ -104,7 +102,6 @@ class MenuBuilderController
                 ];
             });
 
-            $order->participant_count = $data['people'];
             if (array_key_exists('title', $data)) {
                 $order->content = trim((string) $data['title']) ?: null;
             }

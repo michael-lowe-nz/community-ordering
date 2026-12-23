@@ -11,7 +11,7 @@
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
+        <link href="https://fonts.bunny.net/css?family=ibm-plex-mono:400,600&display=swap" rel="stylesheet" />
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -19,10 +19,10 @@
         <!-- Styles -->
         @livewireStyles
     </head>
-    <body class="font-sans antialiased bg-harbour-50">
+    <body class="font-sans antialiased bg-ink-50">
         <x-banner />
 
-        <div class="min-h-screen bg-harbour-50">
+        <div class="min-h-screen bg-ink-50">
             <x-navigation />
 
             <!-- Page Heading -->

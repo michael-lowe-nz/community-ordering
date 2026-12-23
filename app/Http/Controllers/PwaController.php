@@ -11,8 +11,8 @@ use Illuminate\Http\Response;
  */
 class PwaController
 {
-    /** The background behind the app while it launches (harbour-50). */
-    public const BACKGROUND_COLOUR = '#f3f6fa';
+    /** The background behind the app while it launches (ink-50). */
+    public const BACKGROUND_COLOUR = '#ffffff';
 
     /** The browser and status bar colour (the white navigation bar). */
     public const THEME_COLOUR = '#ffffff';

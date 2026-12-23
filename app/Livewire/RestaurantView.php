@@ -40,6 +40,13 @@ class RestaurantView extends Component
         $this->resetPage();
     }
 
+    /** Fewest people first, then most people first on the next tap. */
+    public function sortByPeople(): void
+    {
+        $this->sort = $this->sort === 'fewest_people' ? 'most_people' : 'fewest_people';
+        $this->resetPage();
+    }
+
     /** @return LengthAwarePaginator<int, Order> */
     #[Computed]
     public function orders(): LengthAwarePaginator

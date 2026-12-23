@@ -35,7 +35,7 @@ class OrderOwnershipTest extends TestCase
     {
         [$order, $dish, $owner] = $this->ownedOrderWithADish();
         $someoneElse = User::factory()->create();
-        $payload = ['people' => 9, 'items' => []];
+        $payload = ['title' => 'Not yours', 'items' => []];
 
         $this->actingAs($someoneElse)->get(route('orders.build', $order))->assertForbidden();
         $this->actingAs($someoneElse)->putJson(route('orders.build.sync', $order), $payload)->assertForbidden();
@@ -130,15 +130,15 @@ class OrderOwnershipTest extends TestCase
         [$order, $dish, $owner] = $this->ownedOrderWithADish();
         $items = [['menuItemId' => $dish->id, 'name' => 'Har Gow', 'variant' => '', 'qty' => 3]];
 
-        $this->actingAs($owner)->putJson(route('orders.build.sync', $order), ['title' => '  Friday lunch ', 'people' => 4, 'items' => $items])->assertOk();
+        $this->actingAs($owner)->putJson(route('orders.build.sync', $order), ['title' => '  Friday lunch ', 'items' => $items])->assertOk();
         $this->assertSame('Friday lunch', $order->fresh()->title);
 
         // leaving the title out of a save keeps it
-        $this->actingAs($owner)->putJson(route('orders.build.sync', $order), ['people' => 4, 'items' => $items])->assertOk();
+        $this->actingAs($owner)->putJson(route('orders.build.sync', $order), ['items' => $items])->assertOk();
         $this->assertSame('Friday lunch', $order->fresh()->title);
 
         // a blank title goes back to the day and time of day
-        $this->actingAs($owner)->putJson(route('orders.build.sync', $order), ['title' => '', 'people' => 4, 'items' => $items])->assertOk();
+        $this->actingAs($owner)->putJson(route('orders.build.sync', $order), ['title' => '', 'items' => $items])->assertOk();
         $this->assertNull($order->fresh()->content);
     }
 
@@ -146,7 +146,7 @@ class OrderOwnershipTest extends TestCase
     {
         [$order, , $owner] = $this->ownedOrderWithADish();
 
-        $this->actingAs($owner)->putJson(route('orders.build.sync', $order), ['title' => str_repeat('a', 101), 'people' => 4, 'items' => []])
+        $this->actingAs($owner)->putJson(route('orders.build.sync', $order), ['title' => str_repeat('a', 101), 'items' => []])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('title');
     }

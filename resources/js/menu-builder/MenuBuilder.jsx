@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT, PEEK, useBottomSheet } from './useBottomSheet.js';
 import { useServerSync } from './useServerSync.js';
-import { half, keyOf, plural, rnd, startOf, stepOf, titleCase } from './lib.js';
+import { half, keyOf, parseEntry, plural, rnd, startOf, stepOf, titleCase } from './lib.js';
 
 const DELW = 88; // width a row slides to reveal Remove
 const REDUCED = typeof window !== 'undefined' && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -32,7 +32,6 @@ export default function MenuBuilder({ restaurant, order, catalog, urls }) {
         const name = item ? item.name : o.name;
         return { key: keyOf({ name, variant: o.variant }), menuItemId: o.menuItemId ?? (item ? item.id : null), name, variant: o.variant || '', qty: o.qty };
     }));
-    const [people, setPeople] = useState(order.people);
     const [title, setTitle] = useState(order.title || '');
     const [isNew] = useState(order.items.length === 0);
     const [sel, setSel] = useState([]);
@@ -44,12 +43,11 @@ export default function MenuBuilder({ restaurant, order, catalog, urls }) {
 
     const snapshot = useMemo(() => ({
         title: title.trim(),
-        people,
         // dishes typed in are added to the restaurant's menu on save, with the filters that were active
         items: lines.map(({ menuItemId, name, variant, qty }) => (menuItemId
             ? { menuItemId, name, variant, qty }
             : { menuItemId, name, variant, qty, tags: (extras.find((x) => x.name === name) || {}).tags || [] })),
-    }), [title, people, lines, extras]);
+    }), [title, lines, extras]);
     const { status, flush, discard } = useServerSync(urls.sync, snapshot);
 
     // ---- refs --------------------------------------------------------------
@@ -73,7 +71,9 @@ export default function MenuBuilder({ restaurant, order, catalog, urls }) {
         lines.forEach((o) => t.set(o.name, rnd((t.get(o.name) || 0) + o.qty)));
         return t;
     }, [lines]);
-    const v = query.trim().toLowerCase();
+    // "2 mapo tofu" searches for the dish and remembers the 2
+    const entry = useMemo(() => parseEntry(query, (name) => byLower.has(name.toLowerCase())), [query, byLower]);
+    const v = entry.name.toLowerCase();
     const matchSel = useCallback((x) => sel.every((t) => x.tags.includes(t)), [sel]);
 
     const chipItems = useMemo(() => {
@@ -83,7 +83,7 @@ export default function MenuBuilder({ restaurant, order, catalog, urls }) {
             .sort((a, b) => (b.name.toLowerCase().startsWith(v) ? 1 : 0) - (a.name.toLowerCase().startsWith(v) ? 1 : 0))
             .slice(0, 8);
     }, [allItems, v, matchSel]);
-    const showAddPrompt = !!v && !byLower.has(titleCase(query).toLowerCase());
+    const showAddPrompt = !!v && !byLower.has(v);
 
     const railTags = useMemo(() => {
         if (v) return null;
@@ -93,16 +93,16 @@ export default function MenuBuilder({ restaurant, order, catalog, urls }) {
     }, [v, allItems, matchSel, catalog.tags, sel]);
 
     // ---- actions -----------------------------------------------------------
-    const add = useCallback((raw, variant) => {
+    const add = useCallback((raw, variant, amount) => {
         const n = titleCase(raw || '');
         if (!n) return;
         let item = byLower.get(n.toLowerCase());
-        if (item && item.variants && variant == null) { setVariantFor(item); return; }
+        if (item && item.variants && variant == null) { setVariantFor({ item, amount }); return; }
         if (!item) {
             item = { id: null, name: n, tags: sel.slice(), variants: null, unit: null, uses: 0 };
             setExtras((e) => e.concat(item));
         }
-        const vr = variant || '', key = item.name + '|' + vr, step = stepOf(item), start = startOf(item);
+        const vr = variant || '', key = item.name + '|' + vr, step = amount || stepOf(item), start = amount || startOf(item);
         setLines((ls) => {
             const i = ls.findIndex((o) => o.key === key);
             if (i === -1) return ls.concat({ key, menuItemId: item.id, name: item.name, variant: vr, qty: start });
@@ -334,11 +334,6 @@ export default function MenuBuilder({ restaurant, order, catalog, urls }) {
                         <span className={'sync ' + status} role="status" aria-live="polite">{syncLabel}</span>
                     </small>
                 </div>
-                <div className="ppl" role="group" aria-label="Number of people">
-                    <button className="pb" type="button" aria-label="Fewer people" onClick={() => setPeople((p) => Math.max(1, p - 1))}>−</button>
-                    <span className="pn"><b>{people}</b> people</span>
-                    <button className="pb" type="button" aria-label="More people" onClick={() => setPeople((p) => Math.min(99, p + 1))}>+</button>
-                </div>
             </header>
 
             <main className="list" ref={listRef}>
@@ -376,10 +371,10 @@ export default function MenuBuilder({ restaurant, order, catalog, urls }) {
             <section className="dock" ref={dockRef} data-snap={snap} aria-label="Add dishes">
                 {variantFor && (
                     <div className="vp" ref={vpRef}>
-                        <div className="vt">{variantFor.name}</div>
+                        <div className="vt">{variantFor.item.name}</div>
                         <div className="vw">
-                            {variantFor.variants.map((x) => (
-                                <button key={x} className="chip" type="button" onClick={() => { add(variantFor.name, x); doneTyping(); }}>{x}</button>
+                            {variantFor.item.variants.map((x) => (
+                                <button key={x} className="chip" type="button" onClick={() => { add(variantFor.item.name, x, variantFor.amount); doneTyping(); }}>{x}</button>
                             ))}
                         </div>
                     </div>
@@ -397,7 +392,7 @@ export default function MenuBuilder({ restaurant, order, catalog, urls }) {
 
                 <div className={'chips' + (v ? ' one' : '')} ref={chipsRef}>
                     {showAddPrompt && (
-                        <button className="chip p" type="button" onClick={() => { add(query); doneTyping(); }}>Add “{titleCase(query)}”</button>
+                        <button className="chip p" type="button" onClick={() => { add(entry.name, null, entry.amount); doneTyping(); }}>Add {entry.amount && `${entry.amount} `}“{titleCase(entry.name)}”</button>
                     )}
                     {!v && !chipItems.length && <span className="none">No dishes yet. Type one below to add it.</span>}
                     {chipItems.map((it) => {
@@ -408,9 +403,9 @@ export default function MenuBuilder({ restaurant, order, catalog, urls }) {
                                 className={'chip' + (c ? ' on' : '')}
                                 type="button"
                                 aria-label={c ? it.name + ', ' + c + ' in order' : undefined}
-                                onClick={() => { add(it.name); doneTyping(); }}
+                                onClick={() => { add(it.name, null, entry.amount); doneTyping(); }}
                             >
-                                {it.name}
+                                {entry.amount && `${entry.amount} `}{it.name}
                                 {it.variants && <span className="cv"> ▾</span>}
                                 {!!c && <span className="bd">{it.unit && it.unit.name === 'whole' ? half(c) : c}</span>}
                             </button>
@@ -431,11 +426,11 @@ export default function MenuBuilder({ restaurant, order, catalog, urls }) {
                         onChange={(e) => { setVariantFor(null); setQuery(e.target.value); }}
                         onFocus={() => { if (snap === PEEK) setSnap(DEFAULT); }}
                         onKeyDown={(e) => {
-                            if (e.key === 'Enter') { e.preventDefault(); add(query); doneTyping(); }
+                            if (e.key === 'Enter') { e.preventDefault(); add(entry.name, null, entry.amount); doneTyping(); }
                             else if (e.key === 'Escape') setQuery('');
                         }}
                     />
-                    <button className={'send' + (v ? '' : ' idle')} type="button" aria-label="Add dish" onClick={() => add(query)}>
+                    <button className={'send' + (v ? '' : ' idle')} type="button" aria-label="Add dish" onClick={() => add(entry.name, null, entry.amount)}>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5" /><path d="M5.5 11.5L12 5l6.5 6.5" /></svg>
                     </button>
                 </div>

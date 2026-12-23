@@ -17,6 +17,13 @@ class Order extends Model
     /** @use HasFactory<OrderFactory> */
     use HasFactory;
 
+    /** @var array<string, string> What an order can be marked as afterwards, keyed by the stored verdict. */
+    public const VERDICTS = [
+        'not_enough' => 'not enough',
+        'just_right' => 'just right',
+        'too_much' => 'too much',
+    ];
+
     protected $fillable = [
         'restaurant_id',
         'user_id',
@@ -25,6 +32,7 @@ class Order extends Model
         'notes',
         'ordered_at',
         'verdict',
+        'verdict_captured_at',
         'attendees',
         'attendee_notes',
         'history_position',
@@ -33,6 +41,7 @@ class Order extends Model
     protected $casts = [
         'participant_count' => 'integer',
         'ordered_at' => 'datetime',
+        'verdict_captured_at' => 'datetime',
         'attendees' => 'array',
         'history_position' => 'integer',
     ];
@@ -131,6 +140,15 @@ class Order extends Model
     private static function trimNumber(float $number): string
     {
         return rtrim(rtrim(number_format($number, 2, '.', ''), '0'), '.');
+    }
+
+    /**
+     * Whether there was enough, in words ("just right"), or null when nobody
+     * has said yet.
+     */
+    public function getVerdictLabelAttribute(): ?string
+    {
+        return self::VERDICTS[$this->verdict] ?? null;
     }
 
     /**
