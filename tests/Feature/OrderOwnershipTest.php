@@ -31,11 +31,59 @@ class OrderOwnershipTest extends TestCase
         return [$order, $dish, $owner];
     }
 
+    public function test_the_owner_can_delete_an_order_and_its_dishes(): void
+    {
+        [$order, $dish, $owner] = $this->ownedOrderWithADish();
+        $kept = Order::factory()->for($order->restaurant)->create(['user_id' => $owner->id]);
+
+        $this->actingAs($owner)->get(route('orders.show', $order))->assertSee('data-test="delete-order"', false);
+
+        Livewire::actingAs($owner)
+            ->test(OrderShow::class, ['order' => $order])
+            ->call('delete')
+            ->assertRedirect(route('restaurants.view', $order->restaurant));
+
+        $this->assertModelMissing($order);
+        $this->assertDatabaseMissing('order_items', ['order_id' => $order->id]);
+        $this->assertModelExists($dish);
+        $this->assertModelExists($kept);
+    }
+
+    public function test_nobody_else_can_delete_an_order(): void
+    {
+        [$order] = $this->ownedOrderWithADish();
+
+        $this->get(route('orders.show', $order))->assertDontSee('data-test="delete-order"', false);
+        Livewire::test(OrderShow::class, ['order' => $order])->call('delete')->assertForbidden();
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('orders.show', $order))
+            ->assertDontSee('data-test="delete-order"', false);
+        Livewire::test(OrderShow::class, ['order' => $order])->call('delete')->assertForbidden();
+
+        $this->assertModelExists($order);
+    }
+
+    public function test_empty_orders_can_be_deleted_from_home(): void
+    {
+        [$order, , $owner] = $this->ownedOrderWithADish();
+        $empty = Order::factory()->for($order->restaurant)->create(['user_id' => $owner->id]);
+
+        $this->actingAs($owner)->get('/')
+            ->assertSee('action="'.route('orders.discard', $empty).'"', false)
+            ->assertDontSee('action="'.route('orders.discard', $order).'"', false);
+
+        $this->delete(route('orders.discard', $empty))->assertRedirect(route('home').'#your-orders');
+
+        $this->assertModelMissing($empty);
+        $this->assertModelExists($order);
+    }
+
     public function test_only_the_owner_can_open_or_save_an_order_in_the_builder(): void
     {
         [$order, $dish, $owner] = $this->ownedOrderWithADish();
         $someoneElse = User::factory()->create();
-        $payload = ['people' => 9, 'items' => []];
+        $payload = ['title' => 'Not yours', 'items' => []];
 
         $this->actingAs($someoneElse)->get(route('orders.build', $order))->assertForbidden();
         $this->actingAs($someoneElse)->putJson(route('orders.build.sync', $order), $payload)->assertForbidden();
@@ -130,15 +178,15 @@ class OrderOwnershipTest extends TestCase
         [$order, $dish, $owner] = $this->ownedOrderWithADish();
         $items = [['menuItemId' => $dish->id, 'name' => 'Har Gow', 'variant' => '', 'qty' => 3]];
 
-        $this->actingAs($owner)->putJson(route('orders.build.sync', $order), ['title' => '  Friday lunch ', 'people' => 4, 'items' => $items])->assertOk();
+        $this->actingAs($owner)->putJson(route('orders.build.sync', $order), ['title' => '  Friday lunch ', 'items' => $items])->assertOk();
         $this->assertSame('Friday lunch', $order->fresh()->title);
 
         // leaving the title out of a save keeps it
-        $this->actingAs($owner)->putJson(route('orders.build.sync', $order), ['people' => 4, 'items' => $items])->assertOk();
+        $this->actingAs($owner)->putJson(route('orders.build.sync', $order), ['items' => $items])->assertOk();
         $this->assertSame('Friday lunch', $order->fresh()->title);
 
         // a blank title goes back to the day and time of day
-        $this->actingAs($owner)->putJson(route('orders.build.sync', $order), ['title' => '', 'people' => 4, 'items' => $items])->assertOk();
+        $this->actingAs($owner)->putJson(route('orders.build.sync', $order), ['title' => '', 'items' => $items])->assertOk();
         $this->assertNull($order->fresh()->content);
     }
 
@@ -146,7 +194,7 @@ class OrderOwnershipTest extends TestCase
     {
         [$order, , $owner] = $this->ownedOrderWithADish();
 
-        $this->actingAs($owner)->putJson(route('orders.build.sync', $order), ['title' => str_repeat('a', 101), 'people' => 4, 'items' => []])
+        $this->actingAs($owner)->putJson(route('orders.build.sync', $order), ['title' => str_repeat('a', 101), 'items' => []])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('title');
     }

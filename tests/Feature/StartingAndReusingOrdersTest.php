@@ -2,14 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Livewire\RestaurantView;
 use App\Models\Menu;
 use App\Models\MenuItem;
 use App\Models\Order;
 use App\Models\Restaurant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Livewire\Livewire;
 use Tests\TestCase;
 
 class StartingAndReusingOrdersTest extends TestCase
@@ -59,40 +57,32 @@ class StartingAndReusingOrdersTest extends TestCase
         $this->assertSame(1, $copy->items()->count());
     }
 
-    public function test_the_start_sheet_offers_your_last_order_here(): void
+    public function test_starting_an_order_goes_straight_to_the_menu_builder(): void
     {
         $restaurant = Restaurant::factory()->create();
         $user = User::factory()->create();
-        $this->orderWithADish($restaurant, ['user_id' => $user->id, 'content' => 'Older one', 'ordered_at' => now()->subWeek()]);
-        $latest = $this->orderWithADish($restaurant, ['user_id' => $user->id, 'content' => 'Latest one', 'participant_count' => 7, 'ordered_at' => now()->subDay()]);
-        $this->orderWithADish($restaurant, ['content' => 'Someone else’s', 'ordered_at' => now()]);
+        $this->orderWithADish($restaurant, ['user_id' => $user->id]);
 
-        $this->actingAs($user);
-        Livewire::test(RestaurantView::class, ['restaurant' => $restaurant])
-            ->assertSee('Your last order here')
-            ->assertSee('Latest one · 1 dish')
-            ->assertSee(route('orders.duplicate', $latest), false)
-            ->assertSee('people: 7', false);
+        $this->actingAs($user)
+            ->get(route('restaurants.view', $restaurant))
+            ->assertSee(route('restaurants.orders.store', $restaurant), false)
+            ->assertDontSee('role="dialog"', false)
+            ->assertDontSee('Blank order');
+
+        $response = $this->post(route('restaurants.orders.store', $restaurant));
+        $order = $restaurant->orders()->doesntHave('items')->sole();
+        $response->assertRedirect(route('orders.build', $order));
+        $this->assertSame(0, $order->participant_count);
     }
 
-    public function test_the_start_sheet_only_offers_a_blank_order_the_first_time(): void
-    {
-        $restaurant = Restaurant::factory()->create();
-
-        $this->actingAs(User::factory()->create());
-        Livewire::test(RestaurantView::class, ['restaurant' => $restaurant])
-            ->assertSee('Blank order')
-            ->assertDontSee('Your last order here');
-    }
-
-    public function test_the_start_sheet_opens_straight_away_when_asked(): void
+    public function test_an_order_starts_by_itself_only_when_asked(): void
     {
         $restaurant = Restaurant::factory()->create();
 
         $this->actingAs(User::factory()->create());
 
-        $this->get(route('restaurants.view', ['restaurant' => $restaurant, 'start' => 1]))->assertSee('open: true', false);
-        $this->get(route('restaurants.view', $restaurant))->assertSee('open: false', false);
+        $this->get(route('restaurants.view', ['restaurant' => $restaurant, 'start' => 1]))->assertSee('$el.submit()', false);
+        $this->get(route('restaurants.view', $restaurant))->assertDontSee('$el.submit()', false);
     }
 
     public function test_every_order_on_the_restaurant_page_can_be_reused(): void
@@ -119,7 +109,7 @@ class StartingAndReusingOrdersTest extends TestCase
             ->assertDontSee('Filter: party size');
     }
 
-    public function test_guests_log_in_and_land_back_on_the_start_sheet(): void
+    public function test_guests_log_in_and_the_order_they_wanted_is_started(): void
     {
         $restaurant = Restaurant::factory()->create(['name' => 'Pickle Jar']);
         $user = User::factory()->create();

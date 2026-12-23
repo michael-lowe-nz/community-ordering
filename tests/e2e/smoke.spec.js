@@ -20,8 +20,8 @@ test('the home page loads with its styles and lists restaurants', async ({ page 
     await page.goto('/');
     await waitForAlpine(page);
 
-    await expect(page.getByRole('heading', { name: 'Our spots' })).toBeVisible();
-    await expect(page.getByRole('link', { name: restaurantName })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'What we ordered' })).toBeVisible();
+    await expect(page.getByRole('link', { name: restaurantName }).first()).toBeVisible();
     expect(failedAssets).toEqual([]);
 });
 
@@ -35,5 +35,5 @@ test('the app installs to the home screen and its service worker takes over page
     await page.reload();
 
     expect(await page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
-    await expect(page.getByRole('heading', { name: 'Our spots' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'What we ordered' })).toBeVisible();
 });

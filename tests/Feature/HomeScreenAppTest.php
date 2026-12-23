@@ -25,7 +25,7 @@ class HomeScreenAppTest extends TestCase
                 'short_name' => 'Lunch Club',
                 'start_url' => '/',
                 'display' => 'standalone',
-                'background_color' => '#f3f6fa',
+                'background_color' => '#ffffff',
             ]);
 
         $this->assertSame(['any', 'any', 'maskable'], array_column($response->json('icons'), 'purpose'));
@@ -77,7 +77,7 @@ class HomeScreenAppTest extends TestCase
         }
     }
 
-    public function test_menu_builder_registers_the_service_worker_and_keeps_its_own_theme_colours(): void
+    public function test_menu_builder_registers_the_service_worker_and_has_a_theme_colour_for_each_mode(): void
     {
         $user = User::factory()->create();
         $restaurant = Restaurant::factory()->create();
@@ -87,7 +87,7 @@ class HomeScreenAppTest extends TestCase
 
         $response->assertOk()
             ->assertSee("navigator.serviceWorker.register('/sw.js')", false)
-            ->assertSee('<meta name="theme-color" content="#0e0e0e" media="(prefers-color-scheme: dark)">', false);
+            ->assertSee('<meta name="theme-color" content="#121315" media="(prefers-color-scheme: dark)">', false);
         $this->assertSame(2, substr_count($response->getContent(), 'name="theme-color"'));
     }
 }

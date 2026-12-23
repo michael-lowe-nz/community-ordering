@@ -31,8 +31,8 @@ class OrderController
     }
 
     /**
-     * Start a new order from a copy of an existing one's dishes and head count.
-     * A head count sent with the request replaces the copied one.
+     * Start a new order from a copy of an existing one's dishes. The head count
+     * isn't copied: it is asked for afterwards, on the saved order.
      */
     public function duplicate(Request $request, Order $order): RedirectResponse
     {
@@ -43,7 +43,7 @@ class OrderController
         $copy = DB::transaction(function () use ($order, $data): Order {
             $copy = $order->restaurant->orders()->create([
                 'user_id' => Auth::id(),
-                'participant_count' => $data['participant_count'] ?? $order->participant_count,
+                'participant_count' => $data['participant_count'] ?? 0,
                 'ordered_at' => now(),
             ]);
 
@@ -63,7 +63,7 @@ class OrderController
 
     /**
      * Where "Log in to start an order" leads: after logging in, back to the
-     * restaurant with the start sheet open.
+     * restaurant, which then starts the order.
      */
     public function start(Restaurant $restaurant): RedirectResponse
     {
@@ -81,14 +81,17 @@ class OrderController
 
     /**
      * Throw away a new order that was left without any dishes.
-     * Orders that have dishes are kept.
+     * Orders that have dishes are kept. The menu builder asks as JSON; home's
+     * "Delete" on an empty order is a form, so it goes back there.
      */
-    public function discard(Order $order): Response
+    public function discard(Request $request, Order $order): Response|RedirectResponse
     {
         if ($order->items()->doesntExist()) {
             $order->delete();
         }
 
-        return response()->noContent();
+        return $request->expectsJson()
+            ? response()->noContent()
+            : redirect()->to(route('home').'#your-orders');
     }
 }

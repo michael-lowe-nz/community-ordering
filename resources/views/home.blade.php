@@ -9,87 +9,141 @@
         <title>{{ config('app.name') }}</title>
 
         <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
+        <link href="https://fonts.bunny.net/css?family=ibm-plex-mono:400,600&display=swap" rel="stylesheet" />
 
         @vite(['resources/css/app.css', 'resources/js/app.js'])
         @livewireStyles
     </head>
-    <body class="font-sans antialiased bg-harbour-50 text-zinc-900">
+    <body class="font-sans antialiased bg-ink-50 text-zinc-900">
         <x-banner />
 
-        <div class="min-h-screen bg-harbour-50">
+        <div class="min-h-screen bg-ink-50">
             <x-navigation />
 
-            <div class="mx-auto max-w-2xl px-4 pb-12 pt-8 sm:px-6">
-                <div class="mb-4 flex items-baseline justify-between gap-3">
-                    <h1 class="text-2xl font-bold text-zinc-900">Our spots</h1>
-
-                    <form method="GET" action="{{ route('home') }}" class="flex items-center gap-1 text-sm text-zinc-500">
-                        <label for="restaurant-sort">Sort:</label>
-                        <select
-                            id="restaurant-sort"
-                            name="sort"
-                            x-data
-                            x-on:change="$el.form.submit()"
-                            class="cursor-pointer border-0 bg-transparent py-1 pe-7 ps-1 text-sm font-semibold text-zinc-900 focus:ring-2 focus:ring-harbour-400"
-                        >
-                            @foreach ($sorts as $value => $label)
-                                <option value="{{ $value }}" @selected($value === $sort)>{{ $label }}</option>
-                            @endforeach
-                        </select>
-                        <noscript><button type="submit" class="font-semibold text-harbour-700">Go</button></noscript>
-                    </form>
-                </div>
+            <div
+                class="mx-auto max-w-2xl px-4 pb-12 pt-8 sm:px-6"
+                x-data="{
+                    search: @js($search),
+                    places: @js($restaurants->map(fn ($restaurant) => [
+                        'id' => $restaurant->id,
+                        'text' => trim($restaurant->name.' '.$restaurant->location),
+                        'dishes' => $restaurant->menus->flatMap->menuItems->pluck('name')->unique()->values(),
+                    ])),
+                    get term() { return this.search.trim().toLowerCase(); },
+                    find(id) { return this.places.find((place) => place.id === id); },
+                    named(id) { return this.find(id).text.toLowerCase().includes(this.term); },
+                    dish(id) { return this.term && ! this.named(id) ? this.find(id).dishes.find((name) => name.toLowerCase().includes(this.term)) : undefined; },
+                    matches(id) { return this.named(id) || Boolean(this.dish(id)); },
+                }"
+            >
+                <h1 class="text-2xl font-semibold text-zinc-900">What we ordered</h1>
 
                 @if ($restaurants->isEmpty())
-                    <p class="rounded-2xl border border-dashed border-zinc-300 bg-white/60 px-4 py-8 text-center text-sm text-zinc-500">No restaurants yet.</p>
+                    <p class="mt-6 border-t border-zinc-200 py-8 text-zinc-500">No restaurants yet.</p>
                 @else
-                    <ul class="space-y-3" data-test="restaurant-list">
-                        @foreach ($restaurants as $restaurant)
-                            <li>
-                                <a
-                                    href="{{ route('restaurants.view', $restaurant) }}"
-                                    class="group flex flex-col gap-2 rounded-2xl border-[1.5px] border-zinc-900 bg-white p-4 transition hover:-translate-y-0.5 hover:bg-harbour-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-harbour-400"
-                                >
-                                    <span class="flex items-baseline justify-between gap-3">
-                                        <span class="text-lg font-bold text-zinc-900">{{ $restaurant->name }}</span>
-                                        <span class="shrink-0 text-xs text-zinc-500">{{ $restaurant->orders_count }} {{ Str::plural('order', $restaurant->orders_count) }}</span>
-                                    </span>
-                                    <span class="flex items-center justify-between gap-3 text-sm text-zinc-500">
-                                        <span class="truncate">
-                                            @if ($restaurant->lastOrder?->participant_count > 0)
-                                                Last time: {{ $restaurant->lastOrder->participant_count }} {{ Str::plural('person', $restaurant->lastOrder->participant_count) }}
-                                            @elseif ($restaurant->lastOrder)
-                                                Last time: {{ $restaurant->lastOrder->title }}
-                                            @else
-                                                {{ $restaurant->location ?: 'No orders yet' }}
+                    {{-- The headings are this form's buttons, so sorting keeps what you searched for. --}}
+                    <form method="GET" action="{{ route('home') }}">
+                        <label for="restaurant-search" class="sr-only">Find a place or dish</label>
+                        <input
+                            id="restaurant-search"
+                            type="search"
+                            name="q"
+                            value="{{ $search }}"
+                            x-model="search"
+                            x-on:keydown.enter.prevent
+                            placeholder="Find a place or dish"
+                            autocomplete="off"
+                            class="mt-3 block h-12 w-full border-0 border-b-2 border-ink-900 bg-transparent px-0 text-base placeholder:text-zinc-500 focus:border-ink-900 focus:ring-0"
+                        >
+
+                        <table class="mt-2 w-full table-fixed text-left" data-test="restaurant-list">
+                            <thead>
+                                <tr>
+                                    @foreach ($sorts as $value => $column)
+                                        @php($active = $value === $sort)
+                                        <th
+                                            scope="col"
+                                            @if ($active) aria-sort="{{ $descending ? 'descending' : 'ascending' }}" @endif
+                                            class="{{ match ($value) { 'recent' => 'w-24', 'popular' => 'w-20 text-right', default => '' } }}"
+                                        >
+                                            <button type="submit" name="sort" value="{{ $active && ! $reversed ? '-' : '' }}{{ $value }}" class="sort-heading" aria-pressed="{{ $active ? 'true' : 'false' }}">{{ $column['label'] }}{{ $active ? ($descending ? ' ↓' : ' ↑') : '' }}</button>
+                                        </th>
+                                    @endforeach
+                                    <th scope="col" class="w-12"><span class="sr-only">New order</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($restaurants as $restaurant)
+                                    @php($lastOrder = $restaurant->lastOrder)
+                                    @php($lastOrderedAt = $lastOrder && ! $lastOrder->isUndated() ? \App\Models\Order::inDisplayTimezone($lastOrder->ordered_at ?? $lastOrder->created_at) : null)
+                                    <tr x-show="matches({{ $restaurant->id }})" class="border-t border-zinc-200">
+                                        <th scope="row" class="font-normal">
+                                            <a href="{{ route('restaurants.view', $restaurant) }}" class="flex min-h-16 flex-col justify-center py-2 pe-3 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ink-400">
+                                                <span class="font-semibold leading-snug">{{ $restaurant->name }}</span>
+                                                @if ($restaurant->location)
+                                                    <span x-show="! dish({{ $restaurant->id }})" class="text-sm text-zinc-500">{{ $restaurant->location }}</span>
+                                                @endif
+                                                <span x-show="dish({{ $restaurant->id }})" x-cloak class="text-sm"><span class="marker ms-0" x-text="dish({{ $restaurant->id }})"></span></span>
+                                            </a>
+                                        </th>
+                                        <td class="whitespace-nowrap text-sm text-zinc-500">
+                                            @if ($lastOrderedAt)
+                                                {{ $lastOrderedAt->format($lastOrderedAt->isSameYear(\App\Models\Order::inDisplayTimezone(now())) ? 'j M' : 'M Y') }}
+                                            @elseif ($lastOrder)
+                                                Undated
                                             @endif
-                                        </span>
-                                        <svg class="h-4 w-4 shrink-0 text-harbour-400 transition group-hover:text-harbour-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
-                                    </span>
-                                </a>
-                            </li>
-                        @endforeach
-                    </ul>
+                                        </td>
+                                        <td class="text-right font-semibold">{{ $restaurant->orders_count }}</td>
+                                        <td>
+                                            @auth
+                                                <button type="submit" form="new-order" formaction="{{ route('restaurants.orders.store', $restaurant) }}" aria-label="New order at {{ $restaurant->name }}" class="ms-auto flex h-11 w-11 cursor-pointer items-center justify-end hover:text-zinc-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-ink-400">
+                                                    <svg class="h-5 w-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 3v14M3 10h14"></path></svg>
+                                                </button>
+                                            @else
+                                                <a href="{{ route('restaurants.start', $restaurant) }}" aria-label="New order at {{ $restaurant->name }}" class="ms-auto flex h-11 w-11 items-center justify-end hover:text-zinc-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-ink-400">
+                                                    <svg class="h-5 w-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 3v14M3 10h14"></path></svg>
+                                                </a>
+                                            @endauth
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                        <p x-show="! places.some((place) => matches(place.id))" x-cloak class="border-t border-zinc-200 py-6 text-zinc-500">Nothing here called that.</p>
+                    </form>
+
+                    @auth
+                        {{-- What each row's + submits; it can't sit inside the search form. --}}
+                        <form id="new-order" method="POST">@csrf</form>
+                    @endauth
                 @endif
 
                 @if ($yourOrders->isNotEmpty())
                     <section id="your-orders" class="mt-10" aria-labelledby="your-orders-heading">
-                        <h2 id="your-orders-heading" class="mb-3 text-xs font-bold uppercase tracking-widest text-harbour-700">Your orders</h2>
-                        <div class="space-y-3">
+                        <h2 id="your-orders-heading" class="mb-2 font-semibold">Your orders</h2>
+                        <div class="border-b border-zinc-200">
                             @foreach ($yourOrders as $yourOrder)
-                                <a
-                                    href="{{ $yourOrder->items_count > 0 ? route('orders.show', $yourOrder) : route('orders.build', $yourOrder) }}"
-                                    class="flex items-center justify-between gap-3 rounded-2xl border border-zinc-200 bg-white px-3 py-3 transition hover:border-harbour-300 hover:bg-harbour-50"
-                                >
-                                    <div class="min-w-0">
-                                        <div class="truncate text-base font-medium text-zinc-900">{{ $yourOrder->title }}</div>
-                                        <div class="mt-0.5 truncate text-sm text-zinc-500">{{ $yourOrder->restaurant->name }} · {{ $yourOrder->items_count }} {{ Str::plural('dish', $yourOrder->items_count) }}</div>
-                                    </div>
-                                    <span class="shrink-0 rounded-full border border-zinc-200 px-2.5 py-1 text-[11px] font-medium text-zinc-600">
-                                        {{ match (true) { $yourOrder->items_count === 0 => 'Empty', $yourOrder->isUndated() => 'Undated', default => \App\Models\Order::inDisplayTimezone($yourOrder->ordered_at ?? $yourOrder->created_at)?->format('j M') } }}
-                                    </span>
-                                </a>
+                                <div class="flex items-center gap-3 border-t border-zinc-200">
+                                    <a
+                                        href="{{ $yourOrder->items_count > 0 ? route('orders.show', $yourOrder) : route('orders.build', $yourOrder) }}"
+                                        class="flex min-w-0 flex-1 items-center justify-between gap-3 py-3 hover:underline"
+                                    >
+                                        <div class="min-w-0">
+                                            <div class="truncate font-semibold">{{ $yourOrder->title }}</div>
+                                            <div class="mt-0.5 truncate text-sm text-zinc-500">{{ $yourOrder->restaurant->name }} · {{ $yourOrder->items_count }} {{ Str::plural('dish', $yourOrder->items_count) }}</div>
+                                        </div>
+                                        <span class="shrink-0 text-sm text-zinc-500">
+                                            {{ match (true) { $yourOrder->items_count === 0 => 'Empty', $yourOrder->isUndated() => 'Undated', default => \App\Models\Order::inDisplayTimezone($yourOrder->ordered_at ?? $yourOrder->created_at)?->format('j M') } }}
+                                        </span>
+                                    </a>
+                                    @if ($yourOrder->items_count === 0)
+                                        <form method="POST" action="{{ route('orders.discard', $yourOrder) }}">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" aria-label="Delete empty order {{ $yourOrder->title }}" class="h-11 cursor-pointer text-sm text-red-600 underline underline-offset-4 hover:no-underline">Delete</button>
+                                        </form>
+                                    @endif
+                                </div>
                             @endforeach
                         </div>
                     </section>

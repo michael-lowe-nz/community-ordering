@@ -17,7 +17,7 @@ class RestaurantAndOrderPagesTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_restaurant_view_renders_recent_orders_as_receipts(): void
+    public function test_restaurant_view_lists_recent_orders(): void
     {
         $restaurant = Restaurant::factory()->create(['name' => 'The Noodle House']);
         $menu = Menu::factory()->for($restaurant)->create();
@@ -30,7 +30,7 @@ class RestaurantAndOrderPagesTest extends TestCase
             ->assertDontSee('How much to order')
             ->assertSee('Friday dinner')
             ->assertSee('Mapo tofu')
-            ->assertSeeText('2 ppl')
+            ->assertSeeText('2 people')
             ->assertSee(route('orders.show', $order), false);
     }
 
@@ -64,29 +64,85 @@ class RestaurantAndOrderPagesTest extends TestCase
             ->get(route('restaurants.view', $restaurant))
             ->assertOk()
             ->assertSee('Start an order')
-            ->assertSee(route('restaurants.orders.store', $restaurant), false)
-            ->assertSee('Blank order');
+            ->assertSee(route('restaurants.orders.store', $restaurant), false);
     }
 
-    public function test_order_show_is_public_and_does_not_render_a_verdict(): void
+    public function test_order_show_is_public_and_leaves_out_an_unknown_verdict(): void
     {
         $restaurant = Restaurant::factory()->create(['name' => 'Public Kitchen']);
         $menu = Menu::factory()->for($restaurant)->create();
         $menuItem = MenuItem::factory()->for($menu)->create(['name' => 'Dumplings']);
-        $order = Order::factory()->for($restaurant)->create(['verdict' => 'just_right', 'participant_count' => 3]);
+        $order = Order::factory()->for($restaurant)->create(['verdict' => 'pending', 'participant_count' => 3]);
         $order->items()->create(['menu_item_id' => $menuItem->id, 'quantity' => 2]);
 
         $this->get(route('orders.show', $order))
             ->assertOk()
             ->assertSee('Public Kitchen')
             ->assertSee('Dumplings')
-            ->assertSee('x 2')
+            ->assertSeeText('2×')
             ->assertSeeText('3 people')
             ->assertSee('Log in to reuse this order')
             ->assertSee(route('orders.reuse', $order), false)
             ->assertDontSee(route('orders.build', $order), false)
-            ->assertDontSee('just_right')
-            ->assertDontSee('verdict');
+            ->assertDontSee('pending')
+            ->assertDontSee('Was it enough?')
+            ->assertDontSee('How many people?');
+    }
+
+    public function test_everyone_sees_whether_there_was_enough(): void
+    {
+        $restaurant = Restaurant::factory()->create();
+        $order = Order::factory()->for($restaurant)->create(['verdict' => 'too_much']);
+        $order->items()->create(['menu_item_id' => $restaurant->findOrCreateMenuItem('Dumplings')->id, 'quantity' => 2]);
+
+        $this->get(route('orders.show', $order))->assertOk()->assertSeeText('too much');
+        Livewire::test(RestaurantView::class, ['restaurant' => $restaurant])->assertSeeText('too much');
+    }
+
+    public function test_owners_record_the_head_count_and_whether_there_was_enough_afterwards(): void
+    {
+        $owner = User::factory()->create();
+        $order = Order::factory()->for(Restaurant::factory())->create(['user_id' => $owner->id, 'participant_count' => 0]);
+
+        $page = Livewire::actingAs($owner)->test(OrderShow::class, ['order' => $order])
+            ->assertSee('How many people?')
+            ->call('savePeople', 9)
+            ->assertSeeText('9 people')
+            ->call('saveVerdict', 'just_right');
+
+        $order->refresh();
+        $this->assertSame(9, $order->participant_count);
+        $this->assertSame('just_right', $order->verdict);
+        $this->assertNotNull($order->verdict_captured_at);
+
+        $page->call('saveVerdict', 'just_right')->call('savePeople', null);
+
+        $order->refresh();
+        $this->assertSame(0, $order->participant_count);
+        $this->assertSame('pending', $order->verdict);
+        $this->assertNull($order->verdict_captured_at);
+    }
+
+    public function test_head_counts_and_verdicts_are_checked(): void
+    {
+        $owner = User::factory()->create();
+        $order = Order::factory()->for(Restaurant::factory())->create(['user_id' => $owner->id, 'participant_count' => 4]);
+
+        Livewire::actingAs($owner)->test(OrderShow::class, ['order' => $order])->call('savePeople', 100)->assertHasErrors('people');
+        Livewire::actingAs($owner)->test(OrderShow::class, ['order' => $order])->call('saveVerdict', 'delicious')->assertStatus(422);
+        Livewire::actingAs(User::factory()->create())->test(OrderShow::class, ['order' => $order])->call('savePeople', 5)->assertForbidden();
+        Livewire::actingAs(User::factory()->create())->test(OrderShow::class, ['order' => $order])->call('saveVerdict', 'too_much')->assertForbidden();
+
+        $this->assertSame(4, $order->fresh()->participant_count);
+    }
+
+    public function test_tapping_the_people_heading_switches_between_fewest_and_most(): void
+    {
+        $restaurant = Restaurant::factory()->create();
+
+        Livewire::test(RestaurantView::class, ['restaurant' => $restaurant])
+            ->call('sortByPeople')->assertSet('sort', 'fewest_people')
+            ->call('sortByPeople')->assertSet('sort', 'most_people');
     }
 
     public function test_owners_can_edit_or_reuse_an_order_from_the_order_page(): void
@@ -220,7 +276,7 @@ class RestaurantAndOrderPagesTest extends TestCase
             ->assertOk()
             ->assertSeeText('0.75m pizza')
             ->assertSee('0.25m each')
-            ->assertSee('x 2');
+            ->assertSeeText('2×');
     }
 
     public function test_receipts_leave_out_metres_when_nothing_is_sold_by_the_metre(): void
@@ -248,7 +304,7 @@ class RestaurantAndOrderPagesTest extends TestCase
         ]);
 
         Livewire::test(RestaurantView::class, ['restaurant' => $restaurant])
-            ->assertSeeTextInOrder(['4 ppl', '5 dishes', '1.5m', '3× ', '2× '])
+            ->assertSeeTextInOrder(['4 people', '1.5m', '5 dishes', '3×', '2×'])
             ->assertDontSeeText('1.3 each');
 
         $this->get(route('orders.show', $order))
@@ -301,7 +357,7 @@ class RestaurantAndOrderPagesTest extends TestCase
             ->assertDontSee('data-test="dish-count"', false);
     }
 
-    public function test_pages_do_not_switch_form_fields_to_dark_mode(): void
+    public function test_pages_and_their_form_fields_follow_the_phones_colour_scheme(): void
     {
         $owner = User::factory()->create();
         $order = Order::factory()->for(Restaurant::factory())->create(['user_id' => $owner->id]);
@@ -310,9 +366,8 @@ class RestaurantAndOrderPagesTest extends TestCase
             ->get(route('orders.show', $order))
             ->assertOk()
             ->assertSee('order-notes', false)
-            ->assertDontSee('color-scheme: dark', false)
             ->assertDontSee('applyAppearance', false)
-            ->assertSee('<meta name="color-scheme" content="light">', false);
+            ->assertSee('<meta name="color-scheme" content="light dark">', false);
     }
 
     public function test_the_notes_box_is_large_enough_that_phones_do_not_zoom_in(): void
