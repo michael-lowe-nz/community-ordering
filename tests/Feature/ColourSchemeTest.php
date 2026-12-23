@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\PwaController;
 use App\Models\Restaurant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
@@ -48,6 +49,20 @@ class ColourSchemeTest extends TestCase
         $this->get(route('restaurants.view', $restaurant))
             ->assertOk()
             ->assertSee('bg-ink-600 px-4 font-semibold text-white', false);
+    }
+
+    public function test_dark_mode_uses_the_same_page_colour_everywhere(): void
+    {
+        $page = PwaController::DARK_THEME_COLOUR;
+
+        $this->assertStringContainsString("--color-ink-50: {$page};", File::get(resource_path('css/app.css')));
+        $this->assertStringContainsString("--bg:{$page};", File::get(resource_path('js/menu-builder/menu-builder.css')));
+
+        foreach ([route('home'), route('login'), route('register'), route('pwa.waking-up')] as $url) {
+            $this->get($url)->assertOk()
+                ->assertSee('<meta name="color-scheme" content="light dark">', false)
+                ->assertSee('<meta name="theme-color" content="'.$page.'" media="(prefers-color-scheme: dark)">', false);
+        }
     }
 
     public function test_menu_builder_uses_the_ink_accent(): void

@@ -357,7 +357,7 @@ class RestaurantAndOrderPagesTest extends TestCase
             ->assertDontSee('data-test="dish-count"', false);
     }
 
-    public function test_pages_do_not_switch_form_fields_to_dark_mode(): void
+    public function test_pages_and_their_form_fields_follow_the_phones_colour_scheme(): void
     {
         $owner = User::factory()->create();
         $order = Order::factory()->for(Restaurant::factory())->create(['user_id' => $owner->id]);
@@ -366,9 +366,8 @@ class RestaurantAndOrderPagesTest extends TestCase
             ->get(route('orders.show', $order))
             ->assertOk()
             ->assertSee('order-notes', false)
-            ->assertDontSee('color-scheme: dark', false)
             ->assertDontSee('applyAppearance', false)
-            ->assertSee('<meta name="color-scheme" content="light">', false);
+            ->assertSee('<meta name="color-scheme" content="light dark">', false);
     }
 
     public function test_the_notes_box_is_large_enough_that_phones_do_not_zoom_in(): void

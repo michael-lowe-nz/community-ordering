@@ -59,7 +59,7 @@
                             type="button"
                             wire:click="saveVerdict('{{ $value }}')"
                             aria-pressed="{{ $order->verdict === $value ? 'true' : 'false' }}"
-                            class="{{ $order->verdict === $value ? 'bg-marker font-semibold' : 'hover:bg-ink-100' }} h-11 cursor-pointer text-sm"
+                            class="{{ $order->verdict === $value ? 'bg-marker font-semibold text-on-marker' : 'hover:bg-ink-100' }} h-11 cursor-pointer text-sm"
                         >{{ $label }}</button>
                     @endforeach
                 </div>

@@ -17,6 +17,9 @@ class PwaController
     /** The browser and status bar colour (the white navigation bar). */
     public const THEME_COLOUR = '#ffffff';
 
+    /** The page colour when the phone is in dark mode. */
+    public const DARK_THEME_COLOUR = '#121315';
+
     public function manifest(): JsonResponse
     {
         return response()->json([

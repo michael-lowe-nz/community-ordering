@@ -5,7 +5,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="robots" content="noindex">
-    <meta name="theme-color" content="{{ \App\Http\Controllers\PwaController::THEME_COLOUR }}">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="{{ \App\Http\Controllers\PwaController::THEME_COLOUR }}" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="{{ \App\Http\Controllers\PwaController::DARK_THEME_COLOUR }}" media="(prefers-color-scheme: dark)">
     <title>{{ config('app.name') }}</title>
     <style>
         html, body { margin: 0; height: 100%; }
@@ -34,6 +36,12 @@
             background: #17191c; color: #fff; font: inherit; font-weight: 600;
         }
         [hidden] { display: none !important; }
+        @media (prefers-color-scheme: dark) {
+            body { background: {{ \App\Http\Controllers\PwaController::DARK_THEME_COLOUR }}; color: #f3f4f5; }
+            p { color: #a3a8af; }
+            .dots span { background: #f3f4f5; }
+            button { background: #f3f4f5; color: #17191c; }
+        }
     </style>
 </head>
 <body>

@@ -77,7 +77,7 @@ class HomeScreenAppTest extends TestCase
         }
     }
 
-    public function test_menu_builder_registers_the_service_worker_and_keeps_its_own_theme_colours(): void
+    public function test_menu_builder_registers_the_service_worker_and_has_a_theme_colour_for_each_mode(): void
     {
         $user = User::factory()->create();
         $restaurant = Restaurant::factory()->create();

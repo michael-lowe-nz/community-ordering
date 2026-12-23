@@ -11,7 +11,7 @@
  * logins, forms and Livewire work exactly as they would without it.
  */
 
-const CACHE = 'app-shell-v1';
+const CACHE = 'app-shell-v2';
 const WAKING_UP_URL = '/waking-up';
 const WAKING_UP_AFTER_MS = 2000;
 const PRECACHE = [WAKING_UP_URL];
