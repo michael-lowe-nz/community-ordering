@@ -28,10 +28,6 @@ test('a new user can build an order and see it saved', async ({ page }, testInfo
         await expect(page.getByRole('heading', { name: restaurantName })).toBeVisible();
         await waitForAlpine(page);
         await page.getByRole('button', { name: 'Start an order' }).click();
-
-        const startSheet = page.getByRole('dialog', { name: 'Start an order' });
-        await expect(startSheet).toBeVisible();
-        await startSheet.getByRole('button', { name: /Blank order/ }).click();
     });
 
     await test.step('add a dish in the menu builder', async () => {

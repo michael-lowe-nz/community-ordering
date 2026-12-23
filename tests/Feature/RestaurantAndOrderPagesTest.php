@@ -64,8 +64,7 @@ class RestaurantAndOrderPagesTest extends TestCase
             ->get(route('restaurants.view', $restaurant))
             ->assertOk()
             ->assertSee('Start an order')
-            ->assertSee(route('restaurants.orders.store', $restaurant), false)
-            ->assertSee('Blank order');
+            ->assertSee(route('restaurants.orders.store', $restaurant), false);
     }
 
     public function test_order_show_is_public_and_leaves_out_an_unknown_verdict(): void

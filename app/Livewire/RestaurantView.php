@@ -5,7 +5,6 @@ namespace App\Livewire;
 use App\Models\Order;
 use App\Models\Restaurant;
 use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
@@ -20,7 +19,7 @@ class RestaurantView extends Component
 
     public Restaurant $restaurant;
 
-    /** Opens the "Start an order" sheet on load, e.g. when coming back from logging in. */
+    /** Starts an order on load, for someone coming back from logging in to do that. */
     #[Url(except: false)]
     public bool $start = false;
 
@@ -62,25 +61,6 @@ class RestaurantView extends Component
         };
 
         return $query->mostRecentFirst()->paginate(12);
-    }
-
-    /**
-     * The signed-in user's most recent order here that has dishes in it,
-     * offered as a starting point for the next one.
-     */
-    #[Computed]
-    public function lastOrder(): ?Order
-    {
-        if (! Auth::check()) {
-            return null;
-        }
-
-        return $this->restaurant->orders()
-            ->where('user_id', Auth::id())
-            ->has('items')
-            ->withCount('items')
-            ->mostRecentFirst()
-            ->first();
     }
 
     public function render(): View

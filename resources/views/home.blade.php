@@ -95,9 +95,15 @@
                                         </td>
                                         <td class="text-right font-semibold">{{ $restaurant->orders_count }}</td>
                                         <td>
-                                            <a href="{{ route('restaurants.start', $restaurant) }}" aria-label="New order at {{ $restaurant->name }}" class="ms-auto flex h-11 w-11 items-center justify-end hover:text-zinc-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-ink-400">
-                                                <svg class="h-5 w-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 3v14M3 10h14"></path></svg>
-                                            </a>
+                                            @auth
+                                                <button type="submit" form="new-order" formaction="{{ route('restaurants.orders.store', $restaurant) }}" aria-label="New order at {{ $restaurant->name }}" class="ms-auto flex h-11 w-11 cursor-pointer items-center justify-end hover:text-zinc-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-ink-400">
+                                                    <svg class="h-5 w-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 3v14M3 10h14"></path></svg>
+                                                </button>
+                                            @else
+                                                <a href="{{ route('restaurants.start', $restaurant) }}" aria-label="New order at {{ $restaurant->name }}" class="ms-auto flex h-11 w-11 items-center justify-end hover:text-zinc-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-ink-400">
+                                                    <svg class="h-5 w-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 3v14M3 10h14"></path></svg>
+                                                </a>
+                                            @endauth
                                         </td>
                                     </tr>
                                 @endforeach
@@ -105,6 +111,11 @@
                         </table>
                         <p x-show="! places.some((place) => matches(place.id))" x-cloak class="border-t border-zinc-200 py-6 text-zinc-500">Nothing here called that.</p>
                     </form>
+
+                    @auth
+                        {{-- What each row's + submits; it can't sit inside the search form. --}}
+                        <form id="new-order" method="POST">@csrf</form>
+                    @endauth
                 @endif
 
                 @if ($yourOrders->isNotEmpty())

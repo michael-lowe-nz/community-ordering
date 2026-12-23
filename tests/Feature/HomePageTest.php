@@ -28,6 +28,16 @@ class HomePageTest extends TestCase
         }
     }
 
+    public function test_members_start_an_order_straight_from_a_restaurant_row(): void
+    {
+        $restaurant = Restaurant::factory()->create();
+
+        $this->actingAs(User::factory()->create())
+            ->get('/')
+            ->assertSee('formaction="'.route('restaurants.orders.store', $restaurant).'"', false)
+            ->assertDontSee(route('restaurants.start', $restaurant), false);
+    }
+
     public function test_restaurant_rows_show_when_they_were_last_ordered_from_and_their_order_count(): void
     {
         $restaurant = Restaurant::factory()->create(['name' => 'Pickle Jar']);

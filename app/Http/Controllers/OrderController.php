@@ -63,7 +63,7 @@ class OrderController
 
     /**
      * Where "Log in to start an order" leads: after logging in, back to the
-     * restaurant with the start sheet open.
+     * restaurant, which then starts the order.
      */
     public function start(Restaurant $restaurant): RedirectResponse
     {
