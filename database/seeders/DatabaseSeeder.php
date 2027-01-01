@@ -25,7 +25,7 @@ class DatabaseSeeder extends Seeder
             RestaurantSeeder::class,
             PickleJarSeeder::class,
             KcCafeMenuSeeder::class,
+            HellPizzaSeeder::class,
         ]);
     }
 }
-
