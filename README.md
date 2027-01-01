@@ -257,3 +257,4 @@ aws logs tail /aws/ecs/Laravel
 - **Entry points**: "Start an order" on a restaurant page (`/restaurants/{restaurant}`) creates an order and opens the builder; "Edit order" and "Use as starting point" on an order page (`/orders/{order}`) reopen it or copy it into a new one.
 - **Access**: restaurants and orders are public to read; starting or editing an order needs a logged-in account.
 - Seed K.C Cafe's menu with `php artisan db:seed --class=KcCafeMenuSeeder`.
+- Seed Hell Pizza and its menu with `php artisan db:seed --class=HellPizzaSeeder`.
